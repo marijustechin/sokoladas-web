@@ -16,11 +16,15 @@ elektroninę parduotuvę. Verslo savininkė — Violeta Počobut.
   `/home/marijus/Projektai/sokoladas` projekto refactoringas ar tęsinys.
   Ankstesnis projektas gali būti naudojamas tik kaip skaitymui skirtas
   informacijos šaltinis; jo failų nekeisk.
-- [`PRODUCT.md`](PRODUCT.md) šiuo metu yra pradinė medžiaga, **ne galutinė
-  patvirtinta funkcinė specifikacija**. Produkto įgyvendinimas negali remtis
-  nepatvirtintais ar išgalvotais reikalavimais.
-- Technologijų stack, architektūra, duomenų bazė, autentifikacija ir kiti
-  implementacijos sprendimai dar nepasirinkti.
+- [`PRODUCT.md`](PRODUCT.md) yra Product Owner patvirtinta pradinė produkto
+  vizija v0.1, skirta MVP realizacijai, bet **ne galutinė verslo savininkės
+  patvirtinta funkcinė specifikacija** (D-002, D-009). Produkto įgyvendinimas
+  negali remtis išgalvotais reikalavimais; nepatvirtintos verslo taisyklės
+  registruojamos kaip MVP prielaidos.
+- Technologinis pagrindas patvirtintas (D-010): TypeScript, Next.js (App
+  Router), Tailwind CSS, NestJS, Fastify, Zod, PostgreSQL, Prisma ORM, Docker
+  ir Docker Compose. Konkrečios versijos, papildomos bibliotekos, architektūra,
+  duomenų bazės schema ir autentifikacija parenkamos SW-003 metu.
 
 ## 2. Konteksto atkūrimas naujoje sesijoje
 
@@ -116,13 +120,16 @@ komandų. Detali publikavimo sutartis —
 
 ## 6. Projekto apribojimai
 
-- Nekurk produkto kodo, kol reikalavimai ir reikalingi sprendimai nėra
-  dokumentuoti ir patvirtinti.
-- Nekurk technologinių sprendimų „iš anksto“; stack ir architektūra parenkami
-  tam skirtoje užduotyje ir fiksuojami `docs/decisions.md`.
+- Produkto kodą kurk tik tam skirtoje įgyvendinimo užduotyje, remdamasis
+  `PRODUCT.md` v0.1 ir D-009. Nepatvirtintas verslo taisykles registruok kaip
+  MVP prielaidas, o ne pateik kaip patvirtintus sprendimus.
+- Nekurk technologinių sprendimų „iš anksto“. Stack patvirtintas (D-010), o
+  konkrečios versijos, papildomos bibliotekos, repozitorijos organizavimas ir
+  architektūra parenkami SW-003 metu, atlikus tyrimą, ir fiksuojami
+  `docs/decisions.md` bei `docs/architecture.md`.
 - Nekeisk `PRODUCT.md` turinio be atskiro sprendimo ir užduoties.
-- Nelaikyk `PRODUCT.md` galutine specifikacija ir nekurk reikalavimų, kurių
-  nepatvirtino Marijus ar Violeta.
+- Nelaikyk `PRODUCT.md` v0.1 galutine specifikacija ir nekurk reikalavimų,
+  kurių nepatvirtino Marijus ar Violeta.
 - Nelaikyk paslapčių, raktų, tokenų ar `.env` failų repozitorijoje ar
   dokumentuose. Aprašyk, kur paslaptys saugomos ir kas už jas atsako.
 - Neatlik commit, push, deploy ar kitų negrįžtamų veiksmų be aiškaus leidimo.
@@ -142,8 +149,9 @@ prieštarauja vienas kitam arba faktams:
 1. Sustok ir aiškiai įvardyk prieštaravimą.
 2. Nesiimk tyliai pasirinkti „patogesnio“ varianto.
 3. Patikrink atitinkamą autoritetą:
-   - verslo reikalavimai — patvirtinta produkto specifikacija (kai bus);
-     esamas `PRODUCT.md` nėra galutinis reikalavimų šaltinis;
+   - verslo reikalavimai — `PRODUCT.md` v0.1 kaip patvirtinta pradinė vizija ir
+     vėlesni savininkės patvirtinti sprendimai; v0.1 nėra galutinė funkcinė
+     specifikacija;
    - priimti sprendimai — `docs/decisions.md`;
    - einamoji užduotis — `tasks/current/`;
    - bendra kryptis — `TODO.md`;

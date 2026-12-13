@@ -132,9 +132,11 @@ Sakras-admin pateikia:
 
 ## 11. Kol neapibrėžta
 
-Kol nepasirinkta produkto architektūra, sąmoningai neapibrėžiama:
+Kol produkto architektūra ir publikavimo mechanizmas nepatvirtinti,
+sąmoningai neapibrėžiama:
 
-- hostingo ir konteinerių mechanizmas;
+- hostingas ir publikavimo orkestravimas (Docker ir Docker Compose patvirtinti
+  kaip technologinis pagrindas, bet publikavimo būdas dar nepasirinktas);
 - CI/CD įrankiai ir pipeline'ai;
 - proxy, TLS ir sertifikatų valdymas;
 - duomenų bazių migracijų įrankiai;

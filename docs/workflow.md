@@ -110,6 +110,10 @@ priežastį. Prieštaravimus išspręsk prieš perduodamas darbą.
 - Naują darbą, kuris nepriklauso užduočiai, įrašyk į `TODO.md` arba kaip
   follow-up užduoties faile.
 - Verslo neapibrėžtumus perduok Marijui; nekurk reikalavimų savo nuožiūra.
+- Nepatvirtintas verslo taisykles MVP metu gali įgyvendinti tik kaip
+  dokumentuotas MVP prielaidas
+  ([`docs/decisions.md`](decisions.md#mvp-prielaidos)), aiškiai atskirtas nuo
+  savininkės patvirtintų sprendimų.
 
 ## 10. Git darbo tvarka
 

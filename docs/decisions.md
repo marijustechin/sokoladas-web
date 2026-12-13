@@ -17,6 +17,9 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
   „Atviri sprendimai“.
 - Pakeitus sprendimą, senas įrašas neperrašomas: pridedamas naujas įrašas su
   nuoroda į pakeistą sprendimą.
+- Nepatvirtintos verslo taisyklės, įgyvendintos MVP metu, registruojamos
+  skyriuje „MVP prielaidos“. Jos nėra sprendimai ir negali būti pateikiamos
+  kaip savininkės patvirtintos taisyklės.
 
 ## Patvirtinti sprendimai
 
@@ -41,7 +44,7 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
 ### D-002 — Produkto specifikacijos statusas
 
 - **Data:** 2026-12-13
-- **Statusas:** Patvirtinta
+- **Statusas:** Pakeista (žr. D-009)
 - **Patvirtino:** Marijus (Product Owner); suformuluota užduotyje SW-001
 - **Sprendimas:** esamas [`PRODUCT.md`](../PRODUCT.md) yra pradinė medžiaga, o
   ne galutinė patvirtinta funkcinė specifikacija. Galutinė specifikacija bus
@@ -51,6 +54,10 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
 - **Pasekmės:** produkto kodas nepradedamas tol, kol reikalingi reikalavimai
   nėra dokumentuoti ir patvirtinti. `PRODUCT.md` nekeičiamas be atskiro
   sprendimo ir užduoties.
+- **Pakeitimas:** 2026-12-13, D-009 — detalios išankstinės funkcinės
+  specifikacijos etapas atsisakytas. `PRODUCT.md` v0.1 tapo MVP realizacijos
+  pagrindu; dokumentas tebėra ne galutinė verslo savininkės patvirtinta
+  funkcinė specifikacija.
 
 ### D-003 — Aplinkų atskyrimas
 
@@ -108,7 +115,7 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
 ### D-006 — Technologijų ir architektūros atidėjimas
 
 - **Data:** 2026-12-13
-- **Statusas:** Patvirtinta
+- **Statusas:** Pakeista (žr. D-010)
 - **Patvirtino:** Marijus (Product Owner); suformuluota užduotyje SW-001
 - **Sprendimas:** šiame etape nesirenkamas technologijų stack, framework'as,
   duomenų bazė, autentifikacijos modelis, hostingo mechanizmas ar kiti
@@ -119,6 +126,9 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
   ir galėtų apriboti produkto galimybes.
 - **Pasekmės:** `docs/architecture.md` ir `docs/development.md` kol kas
   nekuriami. Jie atsiras tada, kai bus realaus dokumentuotino turinio.
+- **Pakeitimas:** 2026-12-13, D-010 — technologijų stack patvirtintas.
+  Konkrečios versijos, papildomos bibliotekos, repozitorijos organizavimas ir
+  programos architektūra lieka SW-003 sprendimais.
 
 ### D-007 — Publikavimo sutarties principas
 
@@ -161,6 +171,73 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
   atviras iki M4 pasirengimo; iki tol jokių `sokoladas.eu` ar
   `sokoladomeistrai.lt` aplinkos pokyčių.
 
+### D-009 — MVP-first produkto kūrimo metodika
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner); sprendimas suformuluotas SW-002
+  kartu su Današu (Product & Solution Architect)
+- **Sprendimas:**
+  - Sąmoningai atsisakoma išankstinio detalios funkcinės specifikacijos
+    rengimo.
+  - [`PRODUCT.md`](../PRODUCT.md) v0.1 yra Product Owner patvirtinta pradinė
+    produkto vizija ir MVP realizacijos pagrindas, bet ne galutinė verslo
+    savininkės patvirtinta funkcinė specifikacija.
+  - Sakras-dev turi didelę kūrybinę ir inžinerinę autonomiją techniniams,
+    dizaino ir funkciniams sprendimams ten, kur vizija palieka pasirinkimo
+    laisvę.
+  - Nepatvirtintos verslo taisyklės gali būti įgyvendintos kaip dokumentuotos,
+    lengvai pakeičiamos MVP prielaidos. Jos registruojamos šiame žurnale
+    (žr. [„MVP prielaidos“](#mvp-prielaidos)) ir niekada nepateikiamos kaip
+    savininkės patvirtinti sprendimai.
+  - MVP yra realiai veikianti, tolesniam vystymui tinkama programa su duomenų
+    baze, administravimu, autentifikacija, nuotraukų valdymu, krepšeliu ir
+    užsakymo eiga pagal pagrįstą apimtį, o ne statinis prototipas.
+  - Išorinės integracijos, kurioms trūksta prieigų, sutarčių ar patvirtintų
+    verslo taisyklių, gali likti testinės arba neaktyvuotos. MVP nelaikomas
+    automatiškai parengtu realiai prekybai.
+  - Produkto funkcionalumas tikslinamas vertinant veikiančią programą;
+    išankstinis dešimčių smulkių implementacijos užduočių sąrašas nekuriamas.
+- **Kodėl:** verslo taisyklės patikimiausiai tikslinamos vertinant veikiantį
+  produktą. Išankstinė detalioji specifikacija atitolintų rezultatą ir sukurtų
+  klaidingo tikslumo įspūdį.
+- **Alternatyvos:** parengti detalią funkcinę specifikaciją iki programavimo
+  (atitiko pirminį M2 planą). Atmesta, nes tai reikalautų daug savininkės laiko
+  dar neparodžius, kaip produktas veiks.
+- **Pasekmės:** atskiras detalios specifikacijos etapas panaikinamas; vietoj jo
+  rengiama ši užduotis (SW-002) ir kompleksinė tyrimo, projektavimo ir MVP
+  užduotis (SW-003). O-001 tampa klausimu, derinamu iteratyviai. D-002
+  pakeistas.
+
+### D-010 — Patvirtintas technologinis pagrindas
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner); sprendimas suformuluotas SW-002
+- **Sprendimas:** produkto technologinis pagrindas:
+  - TypeScript;
+  - Next.js (App Router);
+  - Tailwind CSS;
+  - NestJS;
+  - Fastify;
+  - Zod;
+  - PostgreSQL;
+  - Prisma ORM;
+  - Docker ir Docker Compose.
+
+  Konkrečios technologijų versijos, papildomos bibliotekos, repozitorijos
+  organizavimas ir programos architektūra parenkami SW-003 metu, atlikus
+  aktualų technologijų tyrimą.
+- **Kodėl:** pasirinktas tradicinis, komandoje jau naudojamas stack leidžia
+  sutelkti dėmesį į produktą, o ne į technologijų paiešką. TypeScript ir Zod
+  užtikrina tipų bei duomenų validacijos nuoseklumą, PostgreSQL ir Prisma —
+  brandžią duomenų bazę ir ORM, Docker — atkuriamą aplinką.
+- **Pasekmės:** D-006 pakeistas. SW-002 metu priklausomybės nediegtos ir
+  programa neinicijuota. Stack patvirtinimas nėra architektūros patvirtinimas:
+  duomenų modelis, autentifikacija, integracijos ir publikavimo mechanizmas
+  sprendžiami SW-003 ir fiksuojami `docs/decisions.md` bei
+  `docs/architecture.md`, kai bus realaus turinio.
+
 ## Atviri sprendimai
 
 Šie klausimai dar nėra priimti. Jie nėra reikalavimai ir negali būti
@@ -170,13 +247,26 @@ naudojami kaip produkto įgyvendinimo pagrindas.
 
 Reikia apibrėžti asortimentą, užsakymo eigą, mokėjimus, pristatymą, grąžinimą,
 turinio administavimą, naudotojų paskyras ir kitas verslo taisykles.
-Atsakingi: Marijus, Današas ir Violeta. Tikslas: etapas M2.
+Atsakingi: Marijus, Današas ir Violeta. Tikslas: buvo etapas M2 (žr.
+patikslinimą žemiau).
+
+**Patikslinimas (D-009, 2026-12-13):** atskiras detalios funkcinės
+specifikacijos etapas atsisakytas. Verslo taisyklės tikslinamos vertinant
+veikiantį MVP; nepatvirtintos taisyklės laikinai įgyvendinamos kaip
+[MVP prielaidos](#mvp-prielaidos). Galutinius sprendimus tvirtina Marijus ir
+Violeta.
 
 ### O-002 — Technologijų stack ir architektūra
 
 Reikia pasirinkti frontend, backend, duomenų saugyklą, autentifikacijos modelį,
 mokėjimų ir kitas integracijas, hostingo mechanizmą bei publikavimo būdą.
 Atsakingi: Sakras-dev (pasiūlymas), Marijus (sprendimas). Galima po O-001.
+
+**Patikslinimas (D-010, 2026-12-13):** technologijų stack patvirtintas. Lieka
+atvira: konkrečios versijos, papildomos bibliotekos, repozitorijos
+organizavimas, programos architektūra, autentifikacijos modelis, mokėjimų ir
+kitų integracijų sprendimai bei hostingo ir publikavimo mechanizmas.
+Sprendžiama SW-003 metu; publikavimo mechanizmas — iki M4.
 
 ### O-003 — Duomenų ir SEO migracija
 
@@ -189,6 +279,9 @@ Violeta ir Sakras. Tikslas: etapas M6.
 Reikia nuspręsti dėl kalbų, privatumo politikos, sutikimo (consent), naudojimo
 sąlygų, analitikos ir prieinamumo reikalavimų. Atsakingi: Marijus ir Violeta.
 Tikslas: specifikacijos etapas.
+
+**Patikslinimas (D-009, 2026-12-13):** atskiro specifikacijos etapo nebėra;
+sprendimai priimami MVP metu ir turi būti užbaigti prieš production.
 
 ### O-005 — Domenų ir staging aplinkos suderinamumas
 
@@ -210,3 +303,29 @@ infrastruktūros sesijoje.
 Reikia apibrėžti prekės ženklą, logotipą, spalvas, tipografiką, produkto
 nuotraukas, tekstus ir kas už juos atsako. Atsakinga: Violeta, padedant
 Današui. Tikslas: specifikacijos ir projektavimo etapas.
+
+**Patikslinimas (SW-002, 2026-12-13):** patvirtinta vizualinė kryptis —
+mobile first, viena šriftų šeima Open Sans, šokolado `#522C1B`, karamelės
+`#B07E5B` ir kremo `#EBDCCD` spalvos, modernus, šiltas, neperkrautas dizainas,
+kokybiškos gaminių nuotraukos kaip pagrindinis akcentas ir lietuviška
+terminija („pirkėjas“). Lieka atvira: logotipas, kitos prekės ženklo detalės,
+gaminių nuotraukos ir tekstai bei atsakomybė už juos. Dizaino sistema,
+kompozicija, navigacija ir puslapių struktūra — Sakro-dev sprendimas SW-003.
+
+## MVP prielaidos
+
+Nepatvirtintos verslo taisyklės, būtinos veikiančiam MVP, fiksuojamos čia kaip
+atskiros, lengvai pakeičiamos prielaidos.
+
+- Numeracija: `MVP-001`, `MVP-002`, ...
+- Įraše nurodoma: pati prielaida, kodėl jos reikia MVP veikimui, kur ji
+  įgyvendinta ir kaip būtų keičiama.
+- Statusas visada `MVP prielaida`; tai nėra savininkės patvirtintas sprendimas
+  ir negali būti taip pateikiama.
+- Prielaidos izoliuojamos taip, kad verslo taisyklės pakeitimas nereikalautų
+  perrašyti sistemos.
+- Kai Marijus ar Violeta patvirtina taisyklę, ji perkeliama į
+  [„Patvirtinti sprendimai“](#patvirtinti-sprendimai) arba
+  [`PRODUCT.md`](../PRODUCT.md), o prielaidos įrašas pažymimas `Pakeista`.
+
+Kol kas įrašų nėra: pirmosios prielaidos atsiras vykdant SW-003.
