@@ -32,3 +32,6 @@ apps/api/src/generated/
 
 # Next.js dev generuojamas failas
 apps/web/AGENTS.md
+
+# Next.js generuojamas tipų failas
+apps/web/next-env.d.ts
