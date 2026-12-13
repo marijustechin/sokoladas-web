@@ -1,0 +1,49 @@
+{
+  "name": "@sokoladas/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:reset": "prisma migrate reset --force",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/multipart": "10.1.10",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/static": "10.1.10",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-fastify": "12.6.3",
+    "@prisma/client": "6.19.3",
+    "@sokoladas/contracts": "workspace:*",
+    "fastify": "5.12.8",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "sharp": "0.35.6",
+    "zod": "4.6.7",
+    "dotenv": "17.2.3"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/testing": "12.6.3",
+    "@types/node": "24.10.1",
+    "eslint": "9.39.5",
+    "prisma": "6.19.3",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "4.1.12",
+    "@eslint/js": "9.39.5"
+  }
+}

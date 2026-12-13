@@ -1,0 +1,84 @@
+name: sokoladas-web
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sokoladas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sokoladas-dev-pass}
+      POSTGRES_DB: ${POSTGRES_DB:-sokoladas}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sokoladas} -d ${POSTGRES_DB:-sokoladas}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      # DEV: šio kompiuterio Docker bridge DNS nepalaiko išorės ryšio.
+      # Linux serveriuose host tinklas leidžia build'ui atsisiųsti paketus.
+      network: host
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sokoladas}:${POSTGRES_PASSWORD:-sokoladas-dev-pass}@db:5432/${POSTGRES_DB:-sokoladas}?schema=public
+      API_PORT: 4000
+      WEB_ORIGIN: ${DEMO_WEB_ORIGIN:-http://localhost:8080}
+      SESSION_COOKIE_NAME: sm_session
+      SESSION_TTL_DAYS: 30
+      DEMO_MODE: ${DEMO_MODE:-1}
+      PAYMENTS_MODE: ${PAYMENTS_MODE:-demo}
+      UPLOADS_DIR: /data/uploads
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@sokoladomeistrai.lt}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Demo123!}
+      SEED_ON_START: ${SEED_ON_START:-0}
+      SEED_SKIP_IF_INITIALIZED: "1"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      network: host
+      args:
+        API_INTERNAL_URL: http://api:4000
+        NEXT_PUBLIC_SITE_URL: ${DEMO_WEB_ORIGIN:-http://localhost:8080}
+        NEXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-1}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+      NEXT_PUBLIC_SITE_URL: ${DEMO_WEB_ORIGIN:-http://localhost:8080}
+      NEXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-1}
+      DEMO_MODE: ${DEMO_MODE:-1}
+    ports:
+      - "${DEMO_WEB_PORT:-8080}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  uploads:

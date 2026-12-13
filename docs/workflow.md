@@ -75,8 +75,10 @@ nesikeičia.
   apjungti kelias patikras.
 - Užduoties įraše nurodyk tikslią komandą, išėjimo kodą ir trumpą rezultatą.
 - Dokumentacijos ir harness pakeitimams naudok `./scripts/verify-docs.py`.
-- Produkto kodui atsiradus, pagrindinė patikra bus apibrėžta
-  `docs/development.md`; iki tol jos nėra.
+- Produkto kodo pagrindinė patikra — `./scripts/verify.sh`, aprašyta
+  [`docs/development.md`](development.md#4-testavimo-strategija). Ji apima
+  dokumentus, tipus, lint, vienetinius testus, produkcijos build'ą ir
+  Playwright scenarijus.
 - Neįmanoma ar nepatikrinta dalis turi būti aiškiai įvardyta, o ne nutylėta.
 
 ## 7. Pakeitimų istorija

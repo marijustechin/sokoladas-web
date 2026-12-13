@@ -238,6 +238,131 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
   sprendžiami SW-003 ir fiksuojami `docs/decisions.md` bei
   `docs/architecture.md`, kai bus realaus turinio.
 
+### D-011 — Monorepo ir web/API atskyrimas
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 suteiktą inžinerinę autonomiją;
+  Marijus patvirtino užduoties įgaliojimą, o ne atskirą techninį sprendimą
+- **Sprendimas:** vienas pnpm monorepo su `apps/web` (Next.js), `apps/api`
+  (NestJS + Fastify) ir `packages/contracts` (Zod). Naršyklė su API bendrauja
+  tik per Next `/api` ir `/media` perrašymus.
+- **Kodėl:** atskirtos atsakomybės leidžia savarankiškai testuoti verslo logiką
+  ir užtikrina same-origin slapukus be CORS. Bendros Zod sutartys pašalina
+  skirtumus tarp formų ir API.
+- **Alternatyvos:** Next.js API routes viename procese. Atmesta, nes NestJS
+  patvirtintas stack'e (D-010) ir verslo logika tampa sunkiau testuojama.
+- **Pasekmės:** du diegimo artefaktai; publikavimo sutartis papildyta
+  12 skyriumi.
+
+### D-012 — Sesijinė autentifikacija ir rolės
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** autentifikacija vykdoma DB saugomomis sesijomis. Slaptažodžiai
+  maišomi `node:crypto` scrypt, sesijos žetonas saugomas kaip SHA-256 hash,
+  slapukas `httpOnly` + `SameSite=Lax` + `Secure` HTTPS aplinkoje. Rolės:
+  `ADMIN`, `EDITOR`, `CUSTOMER`.
+- **Kodėl:** nereikia išorinio tapatybės teikėjo ar papildomų paslapčių; sprendimas
+  audituojamas ir pakankamas MVP. Google/Facebook OAuth paliekamas vėlesniam
+  etapui, nes nėra prieigų ir sutarčių.
+- **Pasekmės:** el. pašto patvirtinimas ir slaptažodžio atkūrimo laiškai MVP
+  neveikia realiai; demo režimu atkūrimo nuoroda grąžinama testiniu būdu.
+
+### D-013 — Automatinis nuotraukų pipeline'as
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** administratorius įkelia originalą, `sharp` pakoreguoja
+  orientaciją, pašalina metaduomenis ir sukuria 480/960/1600 px WebP variantus.
+  DB saugo pagrindinį kelią, matmenis ir variantų sąrašą.
+- **Kodėl:** PRODUCT.md 14 skyrius reikalauja, kad darbuotojas nekonvertuotų
+  failų rankiniu būdu. Iš anksto paruošti variantai mažina LCP ir perduodamų
+  duomenų kiekį.
+- **Pasekmės:** nuotraukos saugomos išoriniame volume; DB ir failai turi būti
+  atkuriami kartu.
+
+### D-014 — Serveris – kainos ir užsakymo autoritetas
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** krepšelis laikomas naršyklėje, tačiau kiekviena kaina, akcija,
+  pristatymas ir užsakymo suma perskaičiuojami API. Užsakymo eilutės saugo
+  momentinę kainos ir pavadinimo kopiją.
+- **Kodėl:** kliento kaina negali būti pasitikėjimo šaltinis; istoriniai
+  užsakymai neturi keistis pakeitus produktą.
+- **Pasekmės:** krepšelio patikra yra atskiras API kvietimas; kainų pasikeitimas
+  parodomas pirkėjui prieš užsakymą.
+
+### D-015 — Demo integracijų riba
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** mokėjimai, el. laiškai, „Omniva“, „Agnum“, OAuth ir analitika
+  MVP neintegruojami realiai. Mokėjimas imituojamas tik `DEMO_MODE=1` ir
+  `PAYMENTS_MODE=demo`; visos kitos sritys dokumentuojamos kaip atidėtos.
+- **Kodėl:** nėra sutarčių, prieigų ir patvirtintų verslo taisyklių. Imitacija
+  leidžia patikrinti užsakymo eigą neapgaunant pirkėjo.
+- **Pasekmės:** MVP nėra tinkamas realiai prekybai be papildomų integracijų ir
+  teisinių patvirtinimų.
+
+### D-016 — Normalizuota paieška
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** `Product.searchText` saugomas be lietuviškų diakritikų; toks
+  pats normalizavimas taikomas paieškos užklausai.
+- **Kodėl:** pirkėjai dažnai rašo „karstos“, „sokoladas“ be diakritikų. Paprastas
+  `ILIKE` tokių užklausų nerastų.
+- **Pasekmės:** paieška veikia ir su diakritikais, ir be jų. Keičiant paieškos
+  laukus, būtina atnaujinti `searchText`.
+
+### D-017 — Turinio modelis ir administravimo rolės
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Sakras-dev pagal D-009 inžinerinę autonomiją
+- **Sprendimas:** MVP turinys valdomas `Page` (Markdown), `Store`,
+  `SiteSettings` ir `Inquiry` modeliais. `EDITOR` gali valdyti katalogą,
+  užsakymus, turinį ir užklausas; `ADMIN` papildomai valdo darbuotojus.
+  Užsakymų šalinimo funkcija nesukurta sąmoningai.
+- **Kodėl:** tai padengia kasdienį Aušros ir Violetos darbą be perteklinės CMS
+  ar teisių matricos. Užsakymų istorija turi išlikti.
+- **Pasekmės:** tikslios rolės ir teisės gali būti tikslinamos po demonstravimo;
+  tai MVP prielaida.
+
+### D-018 — SW-003 MVP priėmimas ir vizualinės krypties patvirtinimas
+
+- **Data:** 2026-12-13
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner) ir Današas (Product & Solution
+  Architect)
+- **Sprendimas:**
+  - SW-003 rezultatas priimamas kaip pirminė veikianti „Šokolado meistrų“
+    MVP versija ir tinkama bazė nuosekliems korekcijų ciklams.
+  - MVP-first eksperimentas laikomas sėkmingu.
+  - Pasirinkta vizualinė kryptis (mobile first, Open Sans, šokolado `#522C1B`,
+    karamelės `#B07E5B`, kremo `#EBDCCD`, fotografija kaip pagrindinis
+    akcentas) patvirtinama kaip tolesnio produkto vystymo pagrindas.
+  - Dokumentuotos MVP prielaidos, atidėtos integracijos ir žinomi apribojimai
+    išlieka aktualūs.
+  - Išsami administravimo aplinkos žmogaus peržiūra atliekama kitame etape.
+- **Kodėl:** pirmoji veikianti versija parodė, kad pasirinkta kryptis atitinka
+  produkto viziją ir techniškai yra pakankama tolesniam darbui. Tolesnis
+  tikslinimas efektyvesnis su veikiančiu produktu nei su išankstine
+  specifikacija.
+- **Riba:** tai nėra galutinis produkto funkcinis, saugumo ar production
+  parengties patvirtinimas; reali prekyba be papildomų integracijų ir teisinių
+  patvirtinimų negalima.
+- **Pasekmės:** korekcijos atliekamos atskirais ciklais (SW-004 ir toliau);
+  publikavimas lieka atskiras sprendimas (M4, O-005). D-009 metodika
+  tęsiama.
+
 ## Atviri sprendimai
 
 Šie klausimai dar nėra priimti. Jie nėra reikalavimai ir negali būti
@@ -312,6 +437,11 @@ terminija („pirkėjas“). Lieka atvira: logotipas, kitos prekės ženklo deta
 gaminių nuotraukos ir tekstai bei atsakomybė už juos. Dizaino sistema,
 kompozicija, navigacija ir puslapių struktūra — Sakro-dev sprendimas SW-003.
 
+**Patikslinimas (D-018, 2026-12-13):** SW-003 priėmimu vizualinė kryptis
+patvirtinta kaip tolesnio vystymo pagrindas. Logotipas ir prekės ženklo
+detalės, tikros gaminių nuotraukos bei tekstai lieka tolimesnio šlifavimo ir
+savininkės turinio klausimas.
+
 ## MVP prielaidos
 
 Nepatvirtintos verslo taisyklės, būtinos veikiančiam MVP, fiksuojamos čia kaip
@@ -321,11 +451,165 @@ atskiros, lengvai pakeičiamos prielaidos.
 - Įraše nurodoma: pati prielaida, kodėl jos reikia MVP veikimui, kur ji
   įgyvendinta ir kaip būtų keičiama.
 - Statusas visada `MVP prielaida`; tai nėra savininkės patvirtintas sprendimas
-  ir negali būti taip pateikiama.
+  ir negali būti taip pateikiamas.
 - Prielaidos izoliuojamos taip, kad verslo taisyklės pakeitimas nereikalautų
   perrašyti sistemos.
 - Kai Marijus ar Violeta patvirtina taisyklę, ji perkeliama į
   [„Patvirtinti sprendimai“](#patvirtinti-sprendimai) arba
   [`PRODUCT.md`](../PRODUCT.md), o prielaidos įrašas pažymimas `Pakeista`.
 
-Kol kas įrašų nėra: pirmosios prielaidos atsiras vykdant SW-003.
+### MVP-001 — Pristatymo tarifas ir slenkstis
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** pristatymas Lietuvoje — 3,50 €; nemokamas nuo 40 €. Atsiėmimas
+  parduotuvėje nemokamas.
+- **Kodėl reikia:** be tarifo negalima apskaičiuoti galutinės sumos.
+- **Kur įgyvendinta:** `SiteSettings.shippingFeeCents`,
+  `freeShippingThresholdCents`; `apps/api/src/orders/shipping.ts`;
+  `/admin/nustatymai`.
+- **Kaip keičiama:** administravime, be kodo pakeitimų. Patvirtinus — įrašyti
+  į produkto dokumentą ir pažymėti šią prielaidą `Pakeista`.
+
+### MVP-002 — Testinis mokėjimas
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** pirkėjas gali patvirtinti užsakymą ir imituoti sėkmingą
+  apmokėjimą; realus mokėjimas neatliekamas.
+- **Kodėl reikia:** reikia parodyti užsakymo eigą ir admin funkcijas be
+  mokėjimų sutarties.
+- **Kur įgyvendinta:** `POST /api/orders/:number/pay`, `DemoPayButton`,
+  `PAYMENTS_MODE=demo`.
+- **Kaip keičiama:** įdiegus teikėją, demo maršrutas išjungiamas production
+  režimu ir pakeičiamas teikėjo callback'u.
+
+### MVP-003 — Parduotuvių sąrašas
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** demo aplinkoje rodomi trys atsiėmimo taškai (Vilnius ×2,
+  Kaunas), paimti iš viešos informacijos.
+- **Kodėl reikia:** atsiėmimo pasirinkimas ir „Parduotuvės“ puslapis.
+- **Kur įgyvendinta:** `Store` modelis, `seed.ts`, `/admin/parduotuves`.
+- **Kaip keičiama:** administratorius koreguoja adresus, darbo laiką ir aktyvumą.
+
+### MVP-004 — Demonstracinis asortimentas ir nuotraukos
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** visi seed gaminiai yra fiktyvūs, `isDemo = true`; sudėtis ir
+  alergenai pažymėti kaip nepatvirtinti; nuotraukos — iliustracinės Pexels.
+- **Kodėl reikia:** reikia reprezentatyvaus katalogo be tariamų maisto saugos
+  faktų.
+- **Kur įgyvendinta:** `prisma/seed.ts`, demo banner'as, produkto puslapio
+  įspėjimas, `prisma/seed-assets/CREDITS.md`.
+- **Kaip keičiama:** įkeliant tikrus produktus ir nuotraukas per administravimą.
+
+### MVP-005 — Lojalumo kortelė be „Agnum“
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** registruotas pirkėjas gauna skaitmeninę kortelę su Code 128
+  brūkšniniu kodu; nuolaidos taisyklės netaikomos ir neintegruotos.
+- **Kodėl reikia:** PRODUCT.md 12 sk. numato kortelę, tačiau integracija
+  nepatvirtinta.
+- **Kur įgyvendinta:** `User.loyaltyCardNumber`, `/paskyra`, `bwip-js`.
+- **Kaip keičiama:** patvirtinus „Agnum“ sąsają, kortelės numeris susiejamas su
+  išorine sistema; nuolaidos taisyklės įgyvendinamos atskirai.
+
+### MVP-006 — Viena lietuvių kalba
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** MVP turinys ir administravimas — tik lietuvių kalba.
+- **Kodėl reikia:** O-004 nepriimtas, o dvikalbė struktūra padidintų apimtį.
+- **Kur įgyvendinta:** visi maršrutai ir tekstai.
+- **Kaip keičiama:** įvedus `next-intl` arba lygiavertę struktūrą; DB laukai
+  turėtų būti papildyti vertimų lentelėmis.
+
+### MVP-007 — Rolės ADMIN / EDITOR
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** `EDITOR` gali valdyti katalogą, užsakymus, turinį, parduotuves
+  ir užklausas, bet ne darbuotojus ir ne savo rolę.
+- **Kodėl reikia:** PRODUCT.md mini Aušros ir Violetos skirtingą atsakomybę.
+- **Kur įgyvendinta:** `RolesGuard`, `/admin/darbuotojai`, `AdminShell`.
+- **Kaip keičiama:** išplėtus teisių matricą pagal patvirtintą tvarką.
+
+### MVP-008 — Teisiniai tekstai yra juodraščiai
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** privatumo, slapukų, pristatymo ir grąžinimo puslapiai yra
+  demonstraciniai ir turi būti patvirtinti teisiškai.
+- **Kodėl reikia:** be jų negalima užbaigti pirkimo formos ir privatumo
+  informacijos.
+- **Kur įgyvendinta:** seed `Page` įrašai, aiškiai pažymėti „Demonstracinis
+  turinys“.
+- **Kaip keičiama:** redaguojant `/admin/puslapiai` po teisinės peržiūros.
+
+### MVP-009 — El. laiškai nesiunčiami
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** užsakymo patvirtinimas, būsenos pasikeitimai ir slaptažodžio
+  atkūrimas realiai el. paštu nesiunčiami.
+- **Kodėl reikia:** nėra SMTP sutarties ir prieigų.
+- **Kur įgyvendinta:** nėra siuntimo kodo; atkūrimo nuoroda demo režimu
+  parodoma tiesiogiai.
+- **Kaip keičiama:** prijungus transakcinių laiškų teikėją ir šablonus.
+
+### MVP-010 — Prieinamumas valdomas rankiniu būdu
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** produkto prieinamumas nustatomas `ONLINE`,
+  `IN_STORE_ONLY`, `SOLD_OUT`; sandėlio likučiai neskaičiuojami.
+- **Kodėl reikia:** PRODUCT.md 4 sk. numato laikiną neprieinamumą ir
+  sezoniškumą, bet ne sandėlio apskaitą.
+- **Kur įgyvendinta:** `Product.availability`, admin forma, katalogo filtrai.
+- **Kaip keičiama:** įvedus inventorizacijos modulį.
+
+### MVP-011 — Užsakymas be registracijos
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** pagrindinis kelias — pirkti kaip svečiui; paskyra suteikia
+  užsakymų istoriją ir lojalumo kortelę, bet nėra privaloma.
+- **Kodėl reikia:** PRODUCT.md 7 sk. siūlo pirkti be registracijos; tai mažina
+  kliūtis.
+- **Kur įgyvendinta:** `Order.userId` nullable; `/uzsakymas` be prisijungimo.
+- **Kaip keičiama:** registracijos reikalavimas būtų produkto sprendimas ir
+  sąmoningai nebūtų numatytasis kelias.
+
+### MVP-012 — Užsakymų būsenų eiga
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** būsenos: `NEW → PAID → PREPARING → READY_FOR_PICKUP /
+  SHIPPED → COMPLETED`; atšaukimas leidžiamas iki užbaigimo; apmokėto užsakymo
+  atšaukimas reikalauja grąžinimo žymos.
+- **Kodėl reikia:** reikia aiškios eigos administratoriui ir pirkėjui.
+- **Kur įgyvendinta:** `ORDER_STATUS_FLOW`, `OrderManager`, `StatusBadge`.
+- **Kaip keičiama:** koreguojant perėjimų lentelę ir UI žymes.
+
+### MVP-013 — Demo apsauga
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** demonstracinė aplinka neindeksuojama, rodo įspėjimą, o
+  mokėjimai imituojami.
+- **Kodėl reikia:** D-003 ir D-008 reikalauja apsaugoti staging ir production.
+- **Kur įgyvendinta:** `DEMO_MODE`, `robots.ts`, `X-Robots-Tag`, demo banner'as,
+  `PAYMENTS_MODE`.
+- **Kaip keičiama:** production konfigūracija su `DEMO_MODE=0` ir realiu
+  mokėjimu.
+
+### MVP-014 — Individualių užsakymų forma be failo
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** individualaus užsakymo ir verslo dovanų formos priima tekstinę
+  informaciją; pavyzdžio failo įkėlimas neatidėtas vėlesniam etapui.
+- **Kodėl reikia:** pagrindinis srautas veikia be failų saugyklos plėtros.
+- **Kur įgyvendinta:** `Inquiry` modelis, `/individualus-uzsakymai`,
+  `/verslo-dovanos`, `/admin/uzklausos`.
+- **Kaip keičiama:** pridedant saugų failų įkėlimą su tuščių failų patikra.
+
+### MVP-015 — Jokių analitikos įrankių
+
+- **Statusas:** MVP prielaida
+- **Prielaida:** MVP nenaudoja analitikos, reklamos ar trečiųjų šalių scriptų;
+  cookie juosta informuoja apie būtinuosius slapukus.
+- **Kodėl reikia:** O-004 nepriimtas; be sutikimo valdymo neatsakinga diegti
+  analitiką.
+- **Kur įgyvendinta:** `CookieConsent`, `/slapukai`.
+- **Kaip keičiama:** įdiegus sutikimo valdymą ir pasirinktą analitiką.

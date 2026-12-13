@@ -1,8 +1,8 @@
 # Publikavimo sutartis
 
-**Statusas:** pradinė publikavimo sutartis. Tai nėra runbook'as ir neaprašo
-konkrečių komandų. Publikavimo mechanizmai bus apibrėžti pasirinkus produkto
-architektūrą ir užfiksuoti atskiruose infrastruktūros dokumentuose.
+**Statusas:** publikavimo sutartis su SW-003 technine parengtimi (12 skyrius).
+Konkrečios infrastruktūros komandos ir galutinė Nginx/TLS konfigūracija lieka
+Sakro-admin atsakomybė.
 
 ## 1. Aplinkos
 
@@ -130,19 +130,147 @@ Sakras-admin pateikia:
 - nukrypimus nuo sutarties ar netikėtus rezultatus;
 - follow-up darbus.
 
-## 11. Kol neapibrėžta
+## 11. Kas dar neapibrėžta
 
-Kol produkto architektūra ir publikavimo mechanizmas nepatvirtinti,
-sąmoningai neapibrėžiama:
+SW-003 apibrėžė programos architektūrą ir Docker pagrindą. Vis dar
+neapibrėžta ir iki production privalo būti sutarta:
 
-- hostingas ir publikavimo orkestravimas (Docker ir Docker Compose patvirtinti
-  kaip technologinis pagrindas, bet publikavimo būdas dar nepasirinktas);
-- CI/CD įrankiai ir pipeline'ai;
-- proxy, TLS ir sertifikatų valdymas;
-- duomenų bazių migracijų įrankiai;
+- CI/CD pipeline'as ir automatinis publikavimas;
+- monitoringas, aliarmai ir centralizuoti žurnalai;
+- paslapčių saugykla ir rotacija;
 - zero-downtime publikavimo būdas;
-- monitoringo ir aliarmų sprendimas;
-- paslapčių saugykla.
+- mokėjimų, el. laiškų, „Omniva“ ir „Agnum“ integracijų konfigūracija;
+- TLS, HSTS ir galutinė CSP politika;
+- production duomenų ir SEO migracija (O-003, O-005).
 
-Šių sričių komandos ir konfigūracijos nekuriamos anksčiau, nei atsiranda
-konkretus poreikis ir patvirtinta architektūra.
+## 12. SW-003 publikavimo parengtis
+
+Šiame skyriuje aprašyta **faktinė MVP publikavimo parengtis**, skirta
+Sakrui-admin. Tai nėra leidimas publikuoti: publikavimui reikia atskiro
+Marijaus nurodymo.
+
+### 12.1 Artefaktai
+
+- Du Docker image'ai statomi iš to paties commit'o:
+  - `sokoladas-web-api` (`apps/api/Dockerfile`);
+  - `sokoladas-web-web` (`apps/web/Dockerfile`).
+- Publikuojama tik su konkrečiu commit SHA ir image digest.
+- Web image build metu įkompiliuojami:
+  - `API_INTERNAL_URL` (numatytasis `http://api:4000`);
+  - `NEXT_PUBLIC_SITE_URL`;
+  - `NEXT_PUBLIC_DEMO_MODE`.
+- Pasikeitus šiems kintamiesiems, reikia **perstatyti web image**, ne tik
+  pakeisti runtime env.
+
+### 12.2 Reikalingi kintamieji
+
+| Kintamasis | Pavyzdys | Pastaba |
+|---|---|---|
+| `POSTGRES_USER` | `sokoladas` | DB vartotojas |
+| `POSTGRES_PASSWORD` | *(paslaptis)* | Saugoma Sakro-admin |
+| `POSTGRES_DB` | `sokoladas` | DB pavadinimas |
+| `DATABASE_URL` | `postgresql://…@db:5432/…` | API konteineriui |
+| `WEB_ORIGIN` | `https://sokoladas.eu` | CSRF origin; be galinio `/` |
+| `DEMO_MODE` | `1` | Demo: 1, production: 0 |
+| `PAYMENTS_MODE` | `demo` | Production: `disabled` |
+| `NEXT_PUBLIC_DEMO_MODE` | `1` | Įkompiliuojama web build metu |
+| `NEXT_PUBLIC_SITE_URL` | `https://sokoladas.eu` | SEO / Open Graph |
+| `SEED_ADMIN_EMAIL` | `admin@…` | Tik demo |
+| `SEED_ADMIN_PASSWORD` | *(paslaptis)* | Tik demo, pakeisti po paleidimo |
+| `UPLOADS_DIR` | `/data/uploads` | Privalo būti volume |
+
+`SESSION_COOKIE_NAME`, `SESSION_TTL_DAYS` turi numatytąsias reikšmes.
+`COOKIE_SECURE` nustatomas automatiškai pagal `WEB_ORIGIN` (HTTPS → `true`).
+
+### 12.3 Tinklo topologija
+
+```text
+Internetas
+   │ 80/443
+   ▼
+Nginx / TLS
+   │ proxy_pass http://127.0.0.1:8080
+   ▼
+web:3000  ── /api, /media ──▶  api:4000  ──▶  db:5432
+                                         └──▶  /data/uploads
+```
+
+- Į išorę atidaromas tik web portas (per reverse proxy).
+- API ir DB nepasiekiami iš interneto; `compose.yaml` DB portą riša prie
+  `127.0.0.1`, o API porto iš viso neskelbia.
+- `trustProxy=true`, todėl Nginx privalo siųsti `X-Forwarded-For` ir
+  `X-Forwarded-Proto`.
+- `/api/health` naudojamas kaip API healthcheck.
+
+### 12.4 Paleidimas
+
+1. Paruošti `.env` (be paslapčių repozitorijoje).
+2. `docker compose up -d --build`.
+3. API konteineris paleidžiant atlieka `prisma migrate deploy`.
+4. Jei `SEED_ON_START=1` ir DB tuščia, įkeliami demo duomenys.
+5. Palaukti, kol API healthcheck tampa `healthy`, tada web.
+6. Patikrinti:
+   - `GET /api/health` → `{"status":"ok"}`;
+   - pagrindinis puslapis, katalogas, gaminio puslapis;
+   - `/admin/prisijungti` ir prisijungimas demo paskyra;
+   - nuotraukos įkėlimas ir atvaizdavimas;
+   - užsakymo sukūrimas ir demo apmokėjimas.
+
+### 12.5 Saugos ir demo režimo reikalavimai
+
+- `DEMO_MODE=1` privalo būti įjungtas demonstracinėje aplinkoje.
+- `robots.txt` draudžia viską; visi atsakymai turi `X-Robots-Tag: noindex`.
+- Demo banner'as matomas viešoje svetainėje.
+- `PAYMENTS_MODE=demo` leidžia tik imitacinį mokėjimą; realių mokėjimų nėra.
+- Demo administratoriaus slaptažodis turi būti pakeistas iškart po pirmo
+  prisijungimo (arba nustatytas unikalus `SEED_ADMIN_PASSWORD`).
+- Staging neturi naudoti realių pirkėjų duomenų.
+
+### 12.6 Resursai
+
+Minimalus demonstracinis profilis:
+
+- 2 vCPU, 4 GB RAM, 20 GB disko;
+- PostgreSQL duomenų volume `db-data`;
+- nuotraukų volume `uploads`;
+- atskiras backup katalogas.
+
+Didesnis srautas ar reali prekyba reikalauja atskiro dydžio nustatymo.
+
+### 12.7 Atsarginės kopijos ir atkūrimas
+
+Prieš kiekvieną publikavimą:
+
+```sh
+# DB
+docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > backup.dump
+
+# Nuotraukos
+docker run --rm -v sokoladas-web_uploads:/data -v "$PWD":/backup alpine   tar czf /backup/uploads.tar.gz -C /data .
+```
+
+Atkūrimas turi būti išbandytas ne production aplinkoje. Nuotraukų ir DB
+atsarginės kopijos turi būti suderintos: DB įrašai nurodo failus, todėl
+atkuriamos kartu.
+
+### 12.8 Rollback
+
+- Grąžinamas ankstesnis image digest.
+- Jei migracija negrįžtama, grąžinama DB atsarginė kopija.
+- Web ir API versijos turi būti suderintos (to paties commit'o).
+- Po rollback patikrinama: health, katalogas, krepšelis, admin prisijungimas.
+
+### 12.9 Ką būtina padaryti prieš realią prekybą
+
+- Pakeisti visus demo slaptažodžius ir išjungti demo seed.
+- Įjungti realų mokėjimų teikėją ir apmokėjimo būsenos sinchronizavimą.
+- Įjungti transakcinius el. laiškus.
+- Patvirtinti pristatymo tarifus, geografiją ir „Omniva“ sutartį.
+- Suvesti tikrą asortimentą, sudėtį, alergenus ir nuotraukas.
+- Teisiškai patvirtinti privatumo, slapukų, pristatymo ir grąžinimo tekstus.
+- Įjungti analitiką tik su sutikimu (jei reikalinga).
+- Suplanuoti SEO peradresavimus ir indeksavimo stebėjimą (O-003).
+- Nustatyti monitoringą, backup grafiką ir aliarmus.
+- `DEMO_MODE=0`, `PAYMENTS_MODE` realus, `NEXT_PUBLIC_DEMO_MODE=0` ir
+  perstatyti web image.
+

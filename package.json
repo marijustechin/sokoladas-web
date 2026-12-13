@@ -1,0 +1,32 @@
+{
+  "name": "sokoladas-web",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "docker compose up -d db && pnpm run db:wait && pnpm db:deploy && SEED_SKIP_IF_INITIALIZED=1 pnpm db:seed && pnpm -r --filter @sokoladas/contracts build && concurrently -n api,web -c yellow,magenta \"pnpm --filter @sokoladas/api dev\" \"pnpm --filter @sokoladas/web dev\"",
+    "build": "pnpm -r build",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:wait": "node scripts/wait-for-db.mjs",
+    "db:migrate": "pnpm --filter @sokoladas/api prisma:migrate",
+    "db:deploy": "pnpm --filter @sokoladas/api prisma:deploy",
+    "db:seed": "pnpm --filter @sokoladas/api seed",
+    "db:reset": "pnpm --filter @sokoladas/api prisma:reset",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @sokoladas/e2e e2e",
+    "verify": "./scripts/verify.sh",
+    "stack:up": "docker compose up -d --build",
+    "stack:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1",
+    "typescript": "5.9.3",
+    "dotenv": "17.2.3"
+  }
+}

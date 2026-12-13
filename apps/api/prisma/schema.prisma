@@ -1,0 +1,296 @@
+// „Šokolado meistrai“ — MVP duomenų modelis.
+// Visos kainos saugomos sveikaisiais centais, kad nebūtų slankiojo kablelio klaidų.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  CUSTOMER
+}
+
+enum ProductAvailability {
+  ONLINE
+  IN_STORE_ONLY
+  SOLD_OUT
+}
+
+enum OrderStatus {
+  NEW
+  PAID
+  PREPARING
+  READY_FOR_PICKUP
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum FulfillmentType {
+  PICKUP
+  DELIVERY
+}
+
+enum InquiryType {
+  CUSTOM_ORDER
+  BUSINESS_GIFT
+  CONTACT
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  ANSWERED
+  CLOSED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  role              Role      @default(CUSTOMER)
+  isActive          Boolean   @default(true)
+  loyaltyCardNumber String?   @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  sessions          Session[]
+  orders            Order[]
+  passwordResets    PasswordReset[]
+
+  @@index([role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  name           String
+  description    String    @default("")
+  position       Int       @default(0)
+  isActive       Boolean   @default(true)
+  seoTitle       String    @default("")
+  seoDescription String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  products       Product[]
+
+  @@index([position])
+}
+
+model Product {
+  id              String              @id @default(cuid())
+  slug            String              @unique
+  name            String
+  shortDescription String
+  description     String
+  searchText      String              @default("")
+  composition     String              @default("")
+  allergens       String              @default("")
+  weightGrams     Int?
+  storage         String              @default("")
+  nutrition       String              @default("")
+  priceCents      Int
+  promoPriceCents Int?
+  promoStartsAt   DateTime?
+  promoEndsAt     DateTime?
+  availability    ProductAvailability @default(ONLINE)
+  isPublished     Boolean             @default(false)
+  isNew           Boolean             @default(false)
+  isFeatured      Boolean             @default(false)
+  isDemo          Boolean             @default(false)
+  sku             String              @default("")
+  seoTitle        String              @default("")
+  seoDescription  String              @default("")
+  categoryId      String
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  category        Category            @relation(fields: [categoryId], references: [id])
+  images          ProductImage[]
+  orderItems      OrderItem[]
+
+  @@index([categoryId])
+  @@index([isPublished, isFeatured])
+  @@index([createdAt])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  path      String
+  width     Int
+  height    Int
+  alt       String   @default("")
+  position  Int      @default(0)
+  variants  Json
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+model Store {
+  id           String   @id @default(cuid())
+  name         String
+  city         String
+  address      String
+  phone        String   @default("")
+  email        String   @default("")
+  openingHours String   @default("")
+  mapUrl       String   @default("")
+  isActive     Boolean  @default(true)
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+
+  @@index([position])
+}
+
+model Page {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  body           String
+  status         ContentStatus @default(DRAFT)
+  isSystem       Boolean       @default(false)
+  seoTitle       String        @default("")
+  seoDescription String        @default("")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model SiteSettings {
+  id                         String   @id @default("main")
+  heroTitle                  String
+  heroSubtitle               String
+  announcement               String   @default("")
+  shippingFeeCents           Int      @default(350)
+  freeShippingThresholdCents Int      @default(4000)
+  contactEmail               String   @default("info@sokoladomeistrai.lt")
+  contactPhone               String   @default("")
+  instagramUrl               String   @default("")
+  facebookUrl                String   @default("")
+  pickupNote                 String   @default("")
+  deliveryNote               String   @default("")
+  updatedAt                  DateTime @updatedAt
+}
+
+model Order {
+  id              String          @id @default(cuid())
+  number          String          @unique
+  accessToken     String          @unique
+  userId          String?
+  customerName    String
+  email           String
+  phone           String
+  fulfillment     FulfillmentType
+  pickupStoreId   String?
+  deliveryCity    String?
+  deliveryAddress String?
+  deliveryPostalCode String?
+  notes           String          @default("")
+  subtotalCents   Int
+  shippingCents   Int
+  totalCents      Int
+  status          OrderStatus     @default(NEW)
+  paymentStatus   PaymentStatus   @default(UNPAID)
+  paymentRef      String?
+  adminNote       String          @default("")
+  isDemo          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pickupStore     Store?          @relation(fields: [pickupStoreId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([userId])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  productId      String?
+  name           String
+  slug           String
+  unitPriceCents Int
+  quantity       Int
+  lineTotalCents Int
+  imagePath      String?
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model Inquiry {
+  id            String        @id @default(cuid())
+  type          InquiryType
+  name          String
+  email         String
+  phone         String
+  company       String        @default("")
+  preferredDate String        @default("")
+  quantity      Int?
+  budget        String        @default("")
+  city          String        @default("")
+  message       String
+  attachmentPath String?
+  status        InquiryStatus @default(NEW)
+  adminNote     String        @default("")
+  isDemo        Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}

@@ -7,57 +7,69 @@ implementacijos planas. Detalūs reikalavimai saugomi užduotyse, sprendimai —
 
 ## Dabartinė būsena
 
-- Produktas dar nepradėtas: nėra produkto kodo, priklausomybių, duomenų
-  modelio ar architektūros.
-- [`PRODUCT.md`](PRODUCT.md) — Product Owner patvirtinta pradinė produkto
-  vizija v0.1, skirta MVP realizacijai (D-009). Tai nėra galutinė verslo
-  savininkės patvirtinta funkcinė specifikacija.
-- Patvirtintas technologinis pagrindas (D-010): TypeScript, Next.js (App
-  Router), Tailwind CSS, NestJS, Fastify, Zod, PostgreSQL, Prisma ORM, Docker
-  ir Docker Compose. Versijos ir architektūra — SW-003.
-- SW-002 patvirtinta (`DONE / HUMAN_APPROVED`) ir perkelta į `tasks/done/`;
-  patvirtinti D-009 ir D-010, produkto vizija v0.1, MVP-first metodika bei
-  technologinis pagrindas.
-- Aktyvi užduotis: nėra. SW-003 bus formuluojama ir pradedama atskiroje
-  sesijoje.
+- **SW-003 įgyvendinta ir priimta** (`DONE / HUMAN_APPROVED`, 2026-12-13).
+  Marijus ir Današas priėmė MVP kaip pirminę veikiančią versiją ir tolesnių
+  korekcijų bazę. Sukurta: viešoji svetainė, katalogas, krepšelis, užsakymas,
+  pirkėjo paskyra, lojalumo kortelė, individualių užsakymų ir verslo dovanų
+  užklausos, administravimo aplinka, autentifikacija, nuotraukų pipeline'as,
+  PostgreSQL schema, demonstraciniai duomenys, testai ir dokumentacija.
+- Produkto kodas yra `apps/web`, `apps/api`, `packages/contracts`. Architektūra —
+  [`docs/architecture.md`](docs/architecture.md); DEV komandos —
+  [`docs/development.md`](docs/development.md); tyrimas —
+  [`docs/research.md`](docs/research.md).
+- MVP prielaidos registruotos
+  [`docs/decisions.md`](docs/decisions.md#mvp-prielaidos). Jos nėra savininkės
+  patvirtintos taisyklės.
+- Demonstracinė aplinka dar nepublikuota. `sokoladas.eu` ir
+  `sokoladomeistrai.lt` neliesti; Oracle serveris neadministruotas.
+- Aktyvi užduotis: nėra. SW-003 perkelta į `tasks/done/`. Tolesnis etapas
+  prasidės Marijui susipažinus su administravimo aplinka ir suformulavus
+  korekcijų ciklą.
 
 ## Vystymo etapai
 
 | # | Etapas | Būsena | Pastabos |
 |---|---|---|---|
 | M1 | Harness parengimas | `DONE / HUMAN_APPROVED` | SW-001; patvirtinta 2026-12-13. |
-| M2 | Produkto vizijos ir technologinio pagrindo patvirtinimas | `DONE / HUMAN_APPROVED` | SW-002; patvirtinta 2026-12-13. `PRODUCT.md` v0.1, MVP-first metodika ir stack. |
-| M3 | Kompleksinis tyrimas, projektavimas ir MVP realizacija | `NEPRADĖTA` | SW-003; rinkos ir technologijų tyrimas, esamų svetainių analizė, architektūra, dizainas, MVP, testai. Baigiama Marijaus ir Današo pirminė peržiūra. |
-| M4 | Demonstracinės aplinkos publikavimas | `NEPRADĖTA` | `sokoladas.eu`, Sakras-admin, neindeksuojama; priklauso nuo O-005. |
-| M5 | Produkto demonstravimas ir korekcijų ciklai | `NEPRADĖTA` | Demonstravimas Violetai ir nuoseklūs mažos apimties korekcijų ciklai. |
-| M6 | Integracijų, duomenų migracijos, SEO ir eksploatavimo parengimas | `NEPRADĖTA` | O-003, O-004; būtina prieš production. |
+| M2 | Produkto vizijos ir technologinio pagrindo patvirtinimas | `DONE / HUMAN_APPROVED` | SW-002; patvirtinta 2026-12-13. |
+| M3 | Kompleksinis tyrimas, projektavimas ir MVP realizacija | `DONE / HUMAN_APPROVED` | SW-003; priimta 2026-12-13. Veikiantis MVP, testai, dokumentai; vizualinė kryptis patvirtinta (D-018). |
+| M4 | Demonstracinės aplinkos publikavimas | `NEPRADĖTA` | `sokoladas.eu`, Sakras-admin; priklauso nuo O-005 ir atskiro publikavimo sprendimo. Publikavimo reikalavimai — [`docs/deployment.md`](docs/deployment.md#12-sw-003-publikavimo-parengtis). |
+| M5 | Produkto demonstravimas ir korekcijų ciklai | `NEPRADĖTA` | Pradedama nuo administravimo aplinkos peržiūros ir SW-004 korekcijų ciklo. |
+| M6 | Integracijų, duomenų migracijos, SEO ir eksploatavimo parengimas | `NEPRADĖTA` | O-003, O-004; mokėjimai, el. laiškai, „Omniva“, „Agnum“, teisiniai tekstai. |
 | M7 | Produkto priėmimas | `NEPRADĖTA` | Sprendžia Marijus. |
 | M8 | Perėjimas į production | `NEPRADĖTA` | `sokoladomeistrai.lt`; tik po M6 ir M7. |
 | M9 | Tolesnis vystymas ir priežiūra | `NEPRADĖTA` | Bus detalizuojama priėmus produktą. |
 
-Etapai yra preliminari kryptis, o ne nekintama seka. Jie gali būti tikslinami
-atsiradus naujos informacijos, tačiau apimties pokyčiai fiksuojami sprendimų
-žurnale arba užduotyje.
+## Ką galima peržiūrėti dabar
+
+- Svetainė: <http://localhost:3000> (`pnpm dev`).
+- Administravimas: <http://localhost:3000/admin/prisijungti>.
+- Demo paskyros ir slaptažodžiai — [`docs/development.md`](docs/development.md#demonstracinės-prieigos).
+- Pilnas Docker stack: `pnpm stack:up`, web `http://localhost:8080`.
+- Patikra: `./scripts/verify.sh`.
+- Peržiūros scenarijai — SW-003 užduoties faile.
 
 ## Artimiausi žingsniai
 
-1. Atskiroje sesijoje formuluojama ir pradedama kompleksinė SW-003 užduotis
-   (M3): tyrimas, projektavimas, MVP realizacija, testavimas ir dokumentacija.
-2. SW-003 metu nepatvirtintos verslo taisyklės registruojamos kaip MVP
-   prielaidos [`docs/decisions.md`](docs/decisions.md#mvp-prielaidos).
-3. Prieš M4 su Sakras-admin suplanuojamas kontroliuojamas demonstracinės
-   aplinkos pakeitimas (O-005).
+1. Marijus savarankiškai susipažįsta su administravimo aplinka ir pateikia
+   pastabas.
+2. Pastabos suskirstomos į korekcijų ciklus (SW-004 ir toliau): klaidos,
+   UX / dizaino šlifavimas, verslo taisyklės, atidėti darbai.
+3. Su Sakras-admin suplanuojamas kontroliuojamas demonstracinės aplinkos
+   publikavimas (O-005, M4) po atskiro Marijaus sprendimo.
+4. Demonstravimas Violetai; verslo taisyklių tikslinimas pagal MVP prielaidas.
+5. Prieš M6 sutvarkyti mokėjimų, el. laiškų, teisinių tekstų ir pristatymo
+   integracijas.
 
 ## Atviri klausimai ir blokatoriai
 
 - Visi atviri sprendimai surašyti
   [`docs/decisions.md`](docs/decisions.md#atviri-sprendimai).
 - O-005 (`sokoladas.eu` ir `sokoladomeistrai.lt`) lieka atviras iki
-  demonstracinės aplinkos publikavimo parengimo, bet **nėra M3 blokatorius**
-  (D-008). Iki atskiro sprendimo esamų aplinkų neliesti.
-- Detali išankstinė funkcinė specifikacija neberengiama (D-009); verslo
-  taisyklės tikslinamos su veikiančiu MVP ir registruojamos kaip MVP
-  prielaidos.
-- SW-002 patvirtinta; identifikuoti atviri verslo, technologiniai ir
-  infrastruktūros klausimai nėra SW-003 blokatoriai. SW-003 formuluojama
-  atskiroje sesijoje.
+  demonstracinės aplinkos publikavimo parengimo; jis nėra M3 blokatorius.
+- Realiai prekybai būtini sprendimai: mokėjimų teikėjas, pristatymo sutartis,
+  „Agnum“ sąsaja, el. laiškų teikėjas, teisiniai tekstai, analitikos sutikimas
+  (žr. MVP prielaidas ir [`docs/deployment.md`](docs/deployment.md#129-ką-būtina-padaryti-prieš-realią-prekybą)).
+- SW-003 rezultatas nėra automatiškai tinkamas realiai prekybai. Priėmimas
+  (D-018) nėra galutinis funkcinis, saugumo ar production parengties
+  patvirtinimas.

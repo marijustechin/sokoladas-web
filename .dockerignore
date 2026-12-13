@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+apps/api/uploads
+data
+e2e/test-results
+e2e/playwright-report
+coverage
+*.log

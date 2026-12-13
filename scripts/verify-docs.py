@@ -24,6 +24,9 @@ REQUIRED_FILES = (
     "docs/decisions.md",
     "docs/workflow.md",
     "docs/deployment.md",
+    "docs/architecture.md",
+    "docs/development.md",
+    "docs/research.md",
     "tasks/template.md",
     "scripts/verify-docs.py",
 )
@@ -54,6 +57,16 @@ ALLOWED_STATUSES = {
     "BLOCKED",
     "READY_FOR_HUMAN_REVIEW",
     "DONE / HUMAN_APPROVED",
+}
+
+EXCLUDED_DIRS = {
+    ".git",
+    "node_modules",
+    ".next",
+    "dist",
+    "coverage",
+    "test-results",
+    "playwright-report",
 }
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -107,7 +120,9 @@ def check_required_paths() -> None:
 def check_links() -> int:
     checked = 0
     markdown_files = sorted(
-        path for path in ROOT.rglob("*.md") if ".git" not in path.parts
+        path
+        for path in ROOT.rglob("*.md")
+        if not any(part in EXCLUDED_DIRS for part in path.relative_to(ROOT).parts)
     )
 
     for path in markdown_files:
