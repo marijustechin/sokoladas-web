@@ -1,10 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
-import type { Order, OrderItem, Store, User } from "@prisma/client";
+import type { Order, OrderItem, Prisma, Store, User } from "@prisma/client";
 import { cartValidateSchema, checkoutSchema, orderUpdateSchema } from "@sokoladas/contracts";
 import { AppError, parseInput } from "../common/app-error";
 import { env } from "../config/env";
 import { ContentService } from "../content/content.service";
+import { buildCategoryTree } from "../catalog/category-tree";
 import { effectivePrice, isOnlineSellable } from "../catalog/pricing";
 import { PrismaService } from "../prisma/prisma.service";
 import { randomToken, sessionTokenHash } from "../auth/tokens";
@@ -12,7 +13,17 @@ import { canTransition, calculateShipping } from "./shipping";
 
 export interface CartIssue {
   productId?: string;
+  variantId?: string | null;
   message: string;
+}
+
+interface VariantSnapshot {
+  optionName: string;
+  name: string;
+  composition: string;
+  allergens: string;
+  nutrition: string;
+  imagePath: string | null;
 }
 
 @Injectable()
@@ -27,20 +38,32 @@ export class OrdersService {
     return this.priceCart(input.items);
   }
 
-  private async priceCart(items: Array<{ productId: string; quantity: number }>) {
+  private async priceCart(
+    items: Array<{ productId: string; variantId?: string | null; quantity: number }>,
+  ) {
     const ids = [...new Set(items.map((item) => item.productId))];
-    const products = await this.prisma.product.findMany({
-      where: { id: { in: ids } },
-      include: {
-        category: { select: { name: true } },
-        images: { orderBy: { position: "asc" }, take: 1 },
-      },
-    });
+    const [products, categories] = await Promise.all([
+      this.prisma.product.findMany({
+        where: { id: { in: ids } },
+        include: {
+          images: { orderBy: { position: "asc" }, take: 1 },
+          variants: {
+            orderBy: [{ position: "asc" }, { name: "asc" }],
+            include: { image: true },
+          },
+        },
+      }),
+      this.prisma.category.findMany(),
+    ]);
+    const tree = buildCategoryTree(categories);
     const map = new Map(products.map((product) => [product.id, product]));
     const now = new Date();
     const issues: CartIssue[] = [];
     const lines: Array<{
       productId: string;
+      variantId: string | null;
+      variantName: string;
+      variantSnapshot: VariantSnapshot | null;
       slug: string;
       name: string;
       quantity: number;
@@ -55,30 +78,85 @@ export class OrdersService {
     for (const item of items) {
       const product = map.get(item.productId);
       if (!product) {
-        issues.push({ productId: item.productId, message: "Gaminys nebeparduodamas" });
-        continue;
-      }
-      if (!isOnlineSellable(product)) {
         issues.push({
-          productId: product.id,
-          message:
-            product.availability === "IN_STORE_ONLY"
-              ? `„${product.name}“ įsigyjamas tik fizinėje parduotuvėje`
-              : `„${product.name}“ šiuo metu neprieinamas`,
+          productId: item.productId,
+          variantId: item.variantId ?? null,
+          message: "Prekė nebeparduodama",
         });
         continue;
       }
+      const categoryVisible = tree.visibleIds.has(product.categoryId);
+      if (!categoryVisible || !isOnlineSellable(product)) {
+        issues.push({
+          productId: product.id,
+          variantId: item.variantId ?? null,
+          message: `Prekė „${product.name}“ šiuo metu neparduodama internetu`,
+        });
+        continue;
+      }
+
+      let variant: (typeof product.variants)[number] | null = null;
+      if (product.variants.length > 0) {
+        if (!item.variantId) {
+          issues.push({
+            productId: product.id,
+            variantId: null,
+            message: `Pasirinkite prekės „${product.name}“ variantą`,
+          });
+          continue;
+        }
+        const found = product.variants.find((entry) => entry.id === item.variantId);
+        if (!found) {
+          issues.push({
+            productId: product.id,
+            variantId: item.variantId,
+            message: `Pasirinktos prekės „${product.name}“ variantas nebegalioja`,
+          });
+          continue;
+        }
+        if (!found.isActive) {
+          issues.push({
+            productId: product.id,
+            variantId: item.variantId,
+            message: `Prekės „${product.name}“ variantas „${found.name}“ nebeparduodamas`,
+          });
+          continue;
+        }
+        variant = found;
+      } else if (item.variantId) {
+        issues.push({
+          productId: product.id,
+          variantId: item.variantId,
+          message: `Pasirinktos prekės „${product.name}“ variantas negalioja`,
+        });
+        continue;
+      }
+
       const price = effectivePrice(product, now);
+      const image = variant?.image ?? product.images[0] ?? null;
+      const imagePath = image?.path ?? null;
       lines.push({
         productId: product.id,
+        variantId: variant?.id ?? null,
+        variantName: variant?.name ?? "",
+        variantSnapshot: variant
+          ? {
+              optionName: product.variantName,
+              name: variant.name,
+              composition: variant.composition || product.composition,
+              allergens: variant.allergens || product.allergens,
+              nutrition: variant.nutrition || product.nutrition,
+              imagePath,
+            }
+          : null,
         slug: product.slug,
         name: product.name,
         quantity: item.quantity,
         unitPriceCents: price.priceCents,
         regularPriceCents: price.regularPriceCents,
         lineTotalCents: price.priceCents * item.quantity,
-        imagePath: product.images[0]?.path ?? null,
-        imageAlt: product.images[0]?.alt || product.name,
+        imagePath,
+        imageAlt: image?.alt || product.name,
         isPromo: price.isPromo,
       });
     }
@@ -114,7 +192,7 @@ export class OrdersService {
       throw AppError.validation(priced.issues.map((issue) => issue.message).join(". "));
     }
     if (priced.items.length === 0) {
-      throw AppError.validation("Krepšelyje nėra įsigyti galimų gaminių");
+      throw AppError.validation("Krepšelyje nėra įsigyti galimų prekių");
     }
 
     const shippingCents = calculateShipping(input.fulfillment, priced.subtotalCents, {
@@ -157,6 +235,11 @@ export class OrdersService {
               items: {
                 create: priced.items.map((line) => ({
                   productId: line.productId,
+                  variantId: line.variantId,
+                  variantName: line.variantName,
+                  ...(line.variantSnapshot
+                    ? { variantSnapshot: line.variantSnapshot as unknown as Prisma.InputJsonValue }
+                    : {}),
                   name: line.name,
                   slug: line.slug,
                   unitPriceCents: line.unitPriceCents,
@@ -398,6 +481,9 @@ export class OrdersService {
       isDemo: order.isDemo,
       createdAt: order.createdAt,
       items: order.items.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        variantName: item.variantName,
         name: item.name,
         slug: item.slug,
         unitPriceCents: item.unitPriceCents,

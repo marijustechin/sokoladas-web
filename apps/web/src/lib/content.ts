@@ -39,9 +39,15 @@ export async function getStores(): Promise<StoreData[]> {
   }
 }
 
-export async function getCategories(): Promise<CategorySummary[]> {
+export type CatalogContext = "shop" | "showcase";
+
+export async function getCategories(
+  context: CatalogContext = "shop",
+): Promise<CategorySummary[]> {
   try {
-    return await apiServer<CategorySummary[]>("/catalog/categories");
+    return await apiServer<CategorySummary[]>(
+      `/catalog/categories?context=${context}`,
+    );
   } catch {
     return [];
   }
@@ -66,6 +72,14 @@ export async function getCatalog(
     return await apiServer<CatalogResponse>(`/catalog/products?${params.toString()}`);
   } catch {
     return { items: [], total: 0, page: 1, perPage: 12, pageCount: 1 };
+  }
+}
+
+export async function getPriceRange(): Promise<{ min: number; max: number }> {
+  try {
+    return await apiServer<{ min: number; max: number }>("/catalog/price-range");
+  } catch {
+    return { min: 0, max: 0 };
   }
 }
 

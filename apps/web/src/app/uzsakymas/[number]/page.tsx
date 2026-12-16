@@ -159,7 +159,10 @@ export default async function OrderPage({
             <h2 className="text-sm font-semibold text-chocolate-900">Užsakymo turinys</h2>
             <ul className="mt-4 space-y-3">
               {order.items.map((item) => (
-                <li key={`${item.slug}-${item.name}`} className="flex items-center gap-3">
+                <li
+                  key={`${item.slug}-${item.name}-${item.variantId ?? item.variantName ?? ""}`}
+                  className="flex items-center gap-3"
+                >
                   <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-cream">
                     {item.imagePath ? (
                       <img src={item.imagePath} alt="" className="h-full w-full object-cover" />
@@ -172,6 +175,9 @@ export default async function OrderPage({
                     >
                       {item.name}
                     </Link>
+                    {item.variantName ? (
+                      <p className="text-xs font-medium text-chocolate-700">{item.variantName}</p>
+                    ) : null}
                     <p className="text-xs text-muted">
                       {item.quantity} × {formatPrice(item.unitPriceCents)}
                     </p>

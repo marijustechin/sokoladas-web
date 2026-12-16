@@ -77,14 +77,41 @@ describe("effectivePrice", () => {
     });
     expect(result.isPromo).toBe(false);
   });
+
+  it("reprezentaciniam gaminiui be kainos grąžina nulį", () => {
+    const result = effectivePrice({
+      priceCents: null,
+      promoPriceCents: null,
+      promoStartsAt: null,
+      promoEndsAt: null,
+    });
+    expect(result.priceCents).toBe(0);
+    expect(result.isPromo).toBe(false);
+  });
 });
 
 describe("isOnlineSellable", () => {
   it("leidžia pirkti tik paskelbtą internetinį gaminį", () => {
-    expect(isOnlineSellable({ isPublished: true, availability: "ONLINE" })).toBe(true);
-    expect(isOnlineSellable({ isPublished: false, availability: "ONLINE" })).toBe(false);
-    expect(isOnlineSellable({ isPublished: true, availability: "IN_STORE_ONLY" })).toBe(false);
-    expect(isOnlineSellable({ isPublished: true, availability: "SOLD_OUT" })).toBe(false);
+    expect(isOnlineSellable({ isPublished: true, isOnline: true })).toBe(true);
+    expect(isOnlineSellable({ isPublished: false, isOnline: true })).toBe(false);
+    expect(isOnlineSellable({ isPublished: true, isOnline: false })).toBe(false);
+  });
+
+  it("neįtraukia variantinio gaminio be aktyvių variantų", () => {
+    expect(
+      isOnlineSellable({
+        isPublished: true,
+        isOnline: true,
+        variants: [{ isActive: false }],
+      }),
+    ).toBe(false);
+    expect(
+      isOnlineSellable({
+        isPublished: true,
+        isOnline: true,
+        variants: [{ isActive: false }, { isActive: true }],
+      }),
+    ).toBe(true);
   });
 });
 

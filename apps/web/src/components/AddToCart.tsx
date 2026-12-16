@@ -19,6 +19,8 @@ export function AddToCart({
     priceCents: number;
     imagePath: string | null;
     imageAlt: string;
+    variantId?: string | null;
+    variantName?: string;
   };
   disabled?: boolean;
   disabledReason?: string;
@@ -30,7 +32,7 @@ export function AddToCart({
   if (disabled) {
     return (
       <div className="rounded-xl bg-cream/70 px-4 py-3.5 text-sm text-chocolate-800">
-        {disabledReason ?? "Šio gaminio internetu užsisakyti negalima"}
+        {disabledReason ?? "Šios prekės internetu užsisakyti negalima"}
       </div>
     );
   }
@@ -39,6 +41,8 @@ export function AddToCart({
     add(
       {
         productId: product.id,
+        variantId: product.variantId ?? null,
+        variantName: product.variantName ?? "",
         slug: product.slug,
         name: product.name,
         priceCents: product.priceCents,
@@ -99,7 +103,7 @@ export function AddToCart({
       </div>
       {added ? (
         <p className="text-sm text-chocolate-700" role="status">
-          Gaminys krepšelyje.{" "}
+          Prekė krepšelyje.{" "}
           <Link href="/krepselis" className="font-semibold underline underline-offset-4">
             Pereiti į krepšelį
           </Link>

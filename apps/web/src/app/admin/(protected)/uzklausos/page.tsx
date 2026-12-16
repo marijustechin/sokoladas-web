@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { InquiryCard } from "@/components/admin/InquiryCard";
+import { InquiryFilters } from "@/components/admin/InquiryFilters";
 import { adminFetchSafe } from "@/lib/admin";
-import { INQUIRY_STATUS_LABELS } from "@/lib/constants";
 import type { InquiryData } from "@/lib/types";
 
 interface InquiryList {
@@ -41,30 +41,7 @@ export default async function AdminInquiriesPage({
         description="Individualūs užsakymai, verslo dovanos ir kontaktų formos užklausos. Užklausa nėra patvirtintas užsakymas."
       />
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {[
-          ["", "Visos"],
-          ...Object.entries(INQUIRY_STATUS_LABELS),
-        ].map(([value, label]) => {
-          const active = (status ?? "") === value;
-          const search = new URLSearchParams();
-          if (value) search.set("status", value);
-          if (type) search.set("type", type);
-          return (
-            <Link
-              key={value}
-              href={`/admin/uzklausos${search.toString() ? `?${search.toString()}` : ""}`}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition ${
-                active
-                  ? "bg-chocolate-800 text-cream ring-chocolate-800"
-                  : "bg-white text-chocolate-700 ring-chocolate-800/15 hover:ring-caramel"
-              }`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </div>
+      <InquiryFilters />
 
       {list.items.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-chocolate-800/20 bg-white px-5 py-14 text-center text-sm text-muted">

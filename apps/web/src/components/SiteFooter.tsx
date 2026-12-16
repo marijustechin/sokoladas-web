@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { SiteSettingsData, StoreData } from "@/lib/types";
+import type { CategorySummary, SiteSettingsData, StoreData } from "@/lib/types";
 import { Logo } from "./Logo";
 import {
   FacebookIcon,
@@ -13,11 +13,22 @@ export function SiteFooter({
   settings,
   stores,
   demoMode,
+  showcaseCategories,
+  shopCategories,
 }: {
   settings: SiteSettingsData;
   stores: StoreData[];
   demoMode: boolean;
+  showcaseCategories: CategorySummary[];
+  shopCategories: CategorySummary[];
 }) {
+  const showcaseLinks = showcaseCategories.filter(
+    (category) => category.directProductCount > 0,
+  );
+  const shopLinks = shopCategories.filter(
+    (category) => category.directProductCount > 0 && category.depth === 0,
+  );
+
   return (
     <footer className="mt-24 bg-chocolate-900 text-cream/80">
       <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
@@ -53,19 +64,28 @@ export function SiteFooter({
           </div>
         </div>
 
-        <nav aria-label="Parduotuvė">
-          <h2 className="eyebrow text-caramel">Parduotuvė</h2>
+        <nav aria-label="Asortimentas">
+          <h2 className="eyebrow text-caramel">Asortimentas</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {[
-              ["/parduotuve", "Visi gaminiai"],
-              ["/parduotuve?category=sokolado-plyteles", "Šokolado plytelės"],
-              ["/parduotuve?category=triufeliai", "Triufeliai"],
-              ["/parduotuve?category=dovanu-rinkiniai", "Dovanų rinkiniai"],
-              ["/parduotuve?category=konditerija", "Konditerija"],
-            ].map(([href, label]) => (
-              <li key={href}>
-                <Link href={href} className="transition hover:text-cream">
-                  {label}
+            {showcaseLinks.map((category) => (
+              <li key={category.id}>
+                <Link href={`/kategorijos/${category.slug}`} className="transition hover:text-cream">
+                  {category.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/parduotuve" className="font-semibold text-cream transition hover:text-caramel">
+                El. parduotuvė
+              </Link>
+            </li>
+            {shopLinks.map((category) => (
+              <li key={category.id}>
+                <Link
+                  href={`/parduotuve?category=${category.slug}`}
+                  className="transition hover:text-cream"
+                >
+                  {category.name}
                 </Link>
               </li>
             ))}
@@ -150,7 +170,7 @@ export function SiteFooter({
         {demoMode ? (
           <div className="border-t border-cream/10 bg-chocolate-950/40">
             <p className="container-page py-2.5 text-[11px] leading-relaxed text-cream/45">
-              Demonstracinė aplinka. Gaminiai, kainos, sudėtis ir nuotraukos yra
+              Demonstracinė aplinka. Prekės, kainos, sudėtis ir nuotraukos yra
               iliustraciniai bei nepatvirtinti — tai nėra realus prekybos
               pasiūlymas. Užsakymai ir mokėjimai nevykdomi.
             </p>

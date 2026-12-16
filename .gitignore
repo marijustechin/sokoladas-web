@@ -15,6 +15,7 @@ blob-report/
 
 # Runtime data (uploaded media, database dumps)
 data/
+uploads/
 apps/api/uploads/
 apps/api/data/
 

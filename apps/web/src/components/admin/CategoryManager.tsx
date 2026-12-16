@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, apiClient } from "@/lib/api";
 import { slugifyLt } from "@/lib/admin-format";
-import { btnPrimary, btnSecondary, input, label, textarea } from "@/lib/ui";
+import { btnPrimary, btnSecondary, input, label, select, textarea } from "@/lib/ui";
 import type { AdminCategory } from "./types";
 
 export function CategoryManager({ categories }: { categories: AdminCategory[] }) {
@@ -44,6 +44,7 @@ export function CategoryManager({ categories }: { categories: AdminCategory[] })
       description: value("description"),
       position: Number(value("position") || 0),
       isActive: form.get("isActive") === "on",
+      parentId: value("parentId") || null,
       seoTitle: value("seoTitle"),
       seoDescription: value("seoDescription"),
     };
@@ -85,6 +86,20 @@ export function CategoryManager({ categories }: { categories: AdminCategory[] })
 
   const current = creating ? null : selected;
 
+  const blockedParentIds = new Set<string>();
+  if (current) {
+    const queue = [current.id];
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      if (blockedParentIds.has(id)) continue;
+      blockedParentIds.add(id);
+      for (const category of categories) {
+        if (category.parentId === id) queue.push(category.id);
+      }
+    }
+  }
+  const parentOptions = categories.filter((category) => !blockedParentIds.has(category.id));
+
   return (
     <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
       <section className="rounded-2xl border border-chocolate-800/10 bg-white">
@@ -105,9 +120,13 @@ export function CategoryManager({ categories }: { categories: AdminCategory[] })
                 }`}
               >
                 <div>
-                  <p className="text-sm font-medium text-chocolate-900">{category.name}</p>
+                  <p className="text-sm font-medium text-chocolate-900">
+                    {"— ".repeat(category.depth ?? 0)}
+                    {category.name}
+                  </p>
                   <p className="text-[11px] text-muted">
-                    /{category.slug} · {category._count?.products ?? 0} gaminių
+                    /{category.slug} · {category._count?.products ?? 0} prekių
+                    {category._count?.children ? ` · ${category._count.children} vaikinių` : ""}
                   </p>
                 </div>
                 <span
@@ -132,7 +151,11 @@ export function CategoryManager({ categories }: { categories: AdminCategory[] })
         {!creating && !current ? (
           <p className="mt-3 text-xs text-muted">Pasirinkite kategoriją kairėje arba kurkite naują.</p>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <form
+            key={current?.id ?? "new"}
+            onSubmit={handleSubmit}
+            className="mt-4 space-y-4"
+          >
             {error ? (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>
             ) : null}
@@ -166,6 +189,28 @@ export function CategoryManager({ categories }: { categories: AdminCategory[] })
                 }}
                 className={input}
               />
+            </div>
+            <div>
+              <label htmlFor="parentId" className={label}>
+                Tėvinė kategorija
+              </label>
+              <select
+                id="parentId"
+                name="parentId"
+                defaultValue={current?.parentId ?? ""}
+                className={select}
+              >
+                <option value="">— Nėra (šakninė kategorija) —</option>
+                {parentOptions.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {"— ".repeat(category.depth ?? 0)}
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-muted">
+                Hierarchijos gylis neribojamas. Ciklinės priklausomybės draudžiamos.
+              </p>
             </div>
             <div>
               <label htmlFor="description" className={label}>

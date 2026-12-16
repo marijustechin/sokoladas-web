@@ -4,7 +4,14 @@ import { btnPrimary, btnSecondary } from "@/lib/ui";
 export default function NotFound() {
   return (
     <div className="container-page flex min-h-[65vh] flex-col items-center justify-center py-20 text-center">
-      <p className="eyebrow text-caramel">404</p>
+      <img
+        src="/brand/page-not-found.webp"
+        alt="Nusivylusi šokolado figūrėlė"
+        width={280}
+        height={280}
+        className="h-32 w-32 sm:h-40 sm:w-40"
+      />
+      <p className="eyebrow mt-4 text-caramel">404</p>
       <h1 className="mt-3 text-4xl font-semibold tracking-tight text-chocolate-900">
         Šio gabalėlio neradome
       </h1>
@@ -17,7 +24,7 @@ export default function NotFound() {
           Į pradžią
         </Link>
         <Link href="/parduotuve" className={btnSecondary}>
-          Į parduotuvę
+          Į el. parduotuvę
         </Link>
       </div>
     </div>

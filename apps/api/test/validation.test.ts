@@ -75,10 +75,9 @@ describe("gaminio validacija", () => {
     name: "Testinis gaminys",
     slug: "testinis-gaminys",
     categoryId: "c1",
-    shortDescription: "Trumpas aprašymas",
     description: "Ilgesnis aprašymas",
     priceCents: 1000,
-    availability: "ONLINE" as const,
+    isOnline: true,
     isPublished: false,
     isNew: false,
     isFeatured: false,
@@ -88,12 +87,65 @@ describe("gaminio validacija", () => {
     expect(productSchema.safeParse(base).success).toBe(true);
   });
 
+  it("reprezentaciniam gaminiui kaina neprivaloma, o isOnline pagal nutylėjimą false", () => {
+    const result = productSchema.safeParse({
+      ...base,
+      priceCents: null,
+      isOnline: undefined,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.isOnline).toBe(false);
+      expect(result.data.priceCents).toBeNull();
+    }
+  });
+
+  it("internetinei prekei reikalauja kainos", () => {
+    expect(productSchema.safeParse({ ...base, priceCents: null }).success).toBe(false);
+  });
+
   it("neleidžia akcijos kainos didesnės už įprastą", () => {
     expect(productSchema.safeParse({ ...base, promoPriceCents: 1200 }).success).toBe(false);
   });
 
   it("neleidžia netinkamo slug", () => {
     expect(productSchema.safeParse({ ...base, slug: "Blogas Adresas" }).success).toBe(false);
+  });
+
+  it("variantams reikalauja vieno požymio pavadinimo ir unikalių reikšmių", () => {
+    const valid = productSchema.safeParse({
+      ...base,
+      variantName: "Šokolado rūšis",
+      variants: [{ name: "Pieninis" }, { name: "Juodasis" }],
+    });
+    expect(valid.success).toBe(true);
+    expect(
+      productSchema.safeParse({
+        ...base,
+        variants: [{ name: "Pieninis" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      productSchema.safeParse({
+        ...base,
+        variantName: "Šokolado rūšis",
+        variants: [{ name: "Pieninis" }, { name: "pieninis" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("krepšelio eilutėje priima variantą", () => {
+    expect(
+      checkoutSchema.safeParse({
+        items: [{ productId: "p1", variantId: "v1", quantity: 1 }],
+        customerName: "Testas Prie Pavardis",
+        email: "test@example.com",
+        phone: "+37060012345",
+        fulfillment: "PICKUP",
+        pickupStoreId: "s1",
+        consent: true,
+      }).success,
+    ).toBe(true);
   });
 });
 

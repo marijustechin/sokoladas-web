@@ -10,6 +10,8 @@ const RESERVED_SLUGS = new Set([
   "api",
   "media",
   "parduotuve",
+  "kategorijos",
+  "gaminiai",
   "krepselis",
   "uzsakymas",
   "paskyra",

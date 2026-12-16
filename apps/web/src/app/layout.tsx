@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getServerUser } from "@/lib/auth";
 import { DEMO_MODE, SITE_NAME } from "@/lib/constants";
-import { getSettings, getStores } from "@/lib/content";
+import { getCategories, getSettings, getStores } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — rankų darbo šokoladas ir dovanos`,
     description:
       "Rankų darbo šokoladas, triufeliai, dovanų rinkiniai ir konditerija iš Vilniaus.",
-    images: [{ url: "/images/hero-800.webp", width: 800, height: 1200 }],
+    images: [{ url: "/images/story-1600.webp", width: 1600, height: 611 }],
   },
   ...(DEMO_MODE
     ? { robots: { index: false, follow: false, nocache: true } }
@@ -39,10 +39,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [settings, stores, user] = await Promise.all([
+  const [settings, stores, user, showcaseCategories, shopCategories] = await Promise.all([
     getSettings(),
     getStores(),
     getServerUser(),
+    getCategories("showcase"),
+    getCategories("shop"),
   ]);
 
   return (
@@ -50,8 +52,23 @@ export default async function RootLayout({
       <body className="flex min-h-screen flex-col">
         <CartProvider>
           <SiteChrome
-            header={<SiteHeader user={user} settings={settings} demoMode={DEMO_MODE} />}
-            footer={<SiteFooter settings={settings} stores={stores} demoMode={DEMO_MODE} />}
+            header={
+              <SiteHeader
+                user={user}
+                settings={settings}
+                demoMode={DEMO_MODE}
+                categories={showcaseCategories}
+              />
+            }
+            footer={
+              <SiteFooter
+                settings={settings}
+                stores={stores}
+                demoMode={DEMO_MODE}
+                showcaseCategories={showcaseCategories}
+                shopCategories={shopCategories}
+              />
+            }
             cookieNotice={<CookieConsent />}
           >
             {children}

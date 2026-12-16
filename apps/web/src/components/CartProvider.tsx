@@ -11,6 +11,8 @@ import {
 
 export interface CartItem {
   productId: string;
+  variantId: string | null;
+  variantName: string;
   slug: string;
   name: string;
   priceCents: number;
@@ -19,16 +21,22 @@ export interface CartItem {
   quantity: number;
 }
 
+export function cartLineKey(item: Pick<CartItem, "productId" | "variantId">): string {
+  return `${item.productId}:${item.variantId ?? ""}`;
+}
+
 interface CartContextValue {
   items: CartItem[];
   hydrated: boolean;
   count: number;
   add: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
-  remove: (productId: string) => void;
-  setQuantity: (productId: string, quantity: number) => void;
+  remove: (key: string) => void;
+  setQuantity: (key: string, quantity: number) => void;
   clear: () => void;
 }
 
+// Tas pats raktas išlaiko esamo krepšelio suderinamumą; seni įrašai neturi
+// variantId ir įkeliami kaip paprasti gaminiai.
 const STORAGE_KEY = "sm-cart-v1";
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -51,6 +59,11 @@ function readStorage(): CartItem[] {
           candidate.quantity > 0
         );
       })
+      .map((item) => ({
+        ...item,
+        variantId: typeof item.variantId === "string" ? item.variantId : null,
+        variantName: typeof item.variantName === "string" ? item.variantName : "",
+      }))
       .slice(0, 40);
   } catch {
     return [];
@@ -109,11 +122,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((item: Omit<CartItem, "quantity">, quantity = 1) => {
     const current = getSnapshot();
-    const exists = current.find((entry) => entry.productId === item.productId);
+    const key = cartLineKey(item);
+    const exists = current.find((entry) => cartLineKey(entry) === key);
     commit(
       exists
         ? current.map((entry) =>
-            entry.productId === item.productId
+            cartLineKey(entry) === key
               ? { ...entry, quantity: Math.min(50, entry.quantity + quantity) }
               : entry,
           )
@@ -121,15 +135,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const remove = useCallback((productId: string) => {
-    commit(getSnapshot().filter((item) => item.productId !== productId));
+  const remove = useCallback((key: string) => {
+    commit(getSnapshot().filter((item) => cartLineKey(item) !== key));
   }, []);
 
-  const setQuantity = useCallback((productId: string, quantity: number) => {
+  const setQuantity = useCallback((key: string, quantity: number) => {
     commit(
       getSnapshot()
         .map((item) =>
-          item.productId === productId
+          cartLineKey(item) === key
             ? { ...item, quantity: Math.max(0, Math.min(50, quantity)) }
             : item,
         )

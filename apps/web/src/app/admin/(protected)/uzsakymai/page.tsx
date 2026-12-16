@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { OrderFilters } from "@/components/admin/OrderFilters";
 import { StatusBadge } from "@/components/navigation";
 import { adminFetchSafe } from "@/lib/admin";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import type { OrderStatus } from "@/lib/types";
-import { btnSecondary, input } from "@/lib/ui";
 
 interface OrderRow {
   id: string;
@@ -25,17 +25,6 @@ interface OrderList {
   page: number;
   pageCount: number;
 }
-
-const STATUS_FILTERS: Array<[string, string]> = [
-  ["", "Visi"],
-  ["NEW", "Gauti"],
-  ["PAID", "Apmokėti"],
-  ["PREPARING", "Ruošiami"],
-  ["READY_FOR_PICKUP", "Atsiėmimui"],
-  ["SHIPPED", "Išsiųsti"],
-  ["COMPLETED", "Užbaigti"],
-  ["CANCELLED", "Atšaukti"],
-];
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -72,45 +61,7 @@ export default async function AdminOrdersPage({
         description="Nuo gauto iki užbaigto: būsenos, apmokėjimas ir pirkėjo informacija vienoje vietoje."
       />
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {STATUS_FILTERS.map(([value, label]) => {
-          const active = (status ?? "") === value;
-          const search = new URLSearchParams();
-          if (value) search.set("status", value);
-          if (q) search.set("q", q);
-          return (
-            <Link
-              key={value}
-              href={`/admin/uzsakymai${search.toString() ? `?${search.toString()}` : ""}`}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset transition ${
-                active
-                  ? "bg-chocolate-800 text-cream ring-chocolate-800"
-                  : "bg-white text-chocolate-700 ring-chocolate-800/15 hover:ring-caramel"
-              }`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </div>
-
-      <form method="get" className="mb-5 flex gap-2">
-        {status ? <input type="hidden" name="status" value={status} /> : null}
-        <label htmlFor="q" className="sr-only">
-          Paieška
-        </label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder="Užsakymo numeris, vardas arba el. paštas"
-          className={`${input} max-w-md`}
-        />
-        <button type="submit" className={btnSecondary}>
-          Ieškoti
-        </button>
-      </form>
+      <OrderFilters />
 
       <div className="overflow-hidden rounded-2xl border border-chocolate-800/10 bg-white">
         <div className="hidden grid-cols-[1fr_1.3fr_0.9fr_0.9fr_0.8fr_1fr] gap-4 border-b border-chocolate-800/10 bg-chocolate-50/50 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted lg:grid">

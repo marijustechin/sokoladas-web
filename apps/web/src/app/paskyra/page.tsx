@@ -111,9 +111,13 @@ export default async function AccountPage() {
                   </div>
                   <ul className="mt-4 space-y-1.5 border-t border-chocolate-800/10 pt-3 text-xs text-chocolate-700">
                     {order.items.map((item) => (
-                      <li key={`${order.id}-${item.slug}`} className="flex justify-between gap-3">
+                      <li
+                        key={`${order.id}-${item.slug}-${item.variantId ?? item.variantName ?? ""}`}
+                        className="flex justify-between gap-3"
+                      >
                         <span>
-                          {item.name} × {item.quantity}
+                          {item.name}
+                          {item.variantName ? ` (${item.variantName})` : ""} × {item.quantity}
                         </span>
                         <span>{formatPrice(item.lineTotalCents)}</span>
                       </li>

@@ -56,12 +56,6 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, string> = {
   CANCELLED: "bg-red-50 text-red-700 ring-red-200",
 };
 
-export const AVAILABILITY_LABELS = {
-  ONLINE: "Galima užsisakyti",
-  IN_STORE_ONLY: "Tik parduotuvėje",
-  SOLD_OUT: "Laikinai neprieinama",
-} as const;
-
 export function pluralize(count: number, forms: [string, string, string]): string {
   const mod10 = count % 10;
   const mod100 = count % 100;

@@ -5,8 +5,6 @@ import { Price } from "./Price";
 
 export function ProductCard({ product }: { product: ProductCardData }) {
   const image = product.primaryImage;
-  const inStoreOnly = product.availability === "IN_STORE_ONLY";
-  const soldOut = product.availability === "SOLD_OUT";
 
   return (
     <article className="group relative flex h-full flex-col">
@@ -26,9 +24,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
               height={image.height}
               loading="lazy"
               decoding="async"
-              className={`h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.035] ${
-                soldOut ? "opacity-80 saturate-[0.8]" : ""
-              }`}
+              className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.035]"
             />
           ) : (
             <div className="flex h-full items-center justify-center bg-gradient-to-br from-cream to-chocolate-100">
@@ -49,12 +45,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
               Naujiena
             </span>
           ) : null}
+          {product.hasVariants && product.variantName ? (
+            <span className="rounded-full bg-paper/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-chocolate-800 backdrop-blur">
+              {product.variantName}
+            </span>
+          ) : null}
         </div>
-        {inStoreOnly || soldOut ? (
-          <span className="absolute bottom-3 left-3 rounded-full bg-paper/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-chocolate-800 backdrop-blur">
-            {inStoreOnly ? "Tik parduotuvėje" : "Neprieinama"}
-          </span>
-        ) : null}
       </Link>
 
       <div className="flex flex-1 flex-col px-0.5 pt-4">
@@ -67,15 +63,16 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             {product.name}
           </Link>
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted">
-          {product.shortDescription}
-        </p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-          <Price
-            priceCents={product.priceCents}
-            regularPriceCents={product.regularPriceCents}
-            isPromo={product.isPromo}
-          />
+          {product.priceCents != null && product.regularPriceCents != null ? (
+            <Price
+              priceCents={product.priceCents}
+              regularPriceCents={product.regularPriceCents}
+              isPromo={product.isPromo}
+            />
+          ) : (
+            <span />
+          )}
           <span
             className="text-[11px] font-medium text-chocolate-700/70 transition group-hover:text-chocolate-800"
             aria-hidden

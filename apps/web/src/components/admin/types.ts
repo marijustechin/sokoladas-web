@@ -1,23 +1,35 @@
 import type { ProductImage } from "@/lib/types";
 
+export interface AdminProductVariant {
+  id: string;
+  name: string;
+  position: number;
+  isActive: boolean;
+  composition: string;
+  allergens: string;
+  nutrition: string;
+  imageId: string | null;
+}
+
 export interface AdminProduct {
   id: string;
   name: string;
   slug: string;
   categoryId: string;
-  shortDescription: string;
   description: string;
   composition: string;
   allergens: string;
   weightGrams: number | null;
   storage: string;
   nutrition: string;
-  priceCents: number;
+  priceCents: number | null;
   promoPriceCents: number | null;
   promoStartsAt: string | null;
   promoEndsAt: string | null;
-  availability: "ONLINE" | "IN_STORE_ONLY" | "SOLD_OUT";
   isPublished: boolean;
+  isOnline: boolean;
+  variantName: string;
+  variants: AdminProductVariant[];
   isNew: boolean;
   isFeatured: boolean;
   isDemo: boolean;
@@ -34,9 +46,12 @@ export interface AdminCategory {
   description: string;
   position: number;
   isActive: boolean;
+  parentId: string | null;
+  depth?: number;
+  parent?: { id: string; name: string } | null;
   seoTitle: string;
   seoDescription: string;
-  _count?: { products: number };
+  _count?: { products: number; children?: number };
 }
 
 export interface AdminPage {

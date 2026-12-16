@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import type { CartValidation } from "@/lib/types";
 import { btnPrimary, btnSecondary } from "@/lib/ui";
-import { useCart } from "./CartProvider";
+import { cartLineKey, useCart } from "./CartProvider";
 import { MinusIcon, PlusIcon, TrashIcon } from "./icons";
 
 export function CartView() {
@@ -28,6 +28,7 @@ export function CartView() {
         body: {
           items: items.map((item) => ({
             productId: item.productId,
+            variantId: item.variantId,
             quantity: item.quantity,
           })),
         },
@@ -100,19 +101,23 @@ export function CartView() {
 
         {issues.length > 0 ? (
           <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">Kai kuriuos gaminius reikia pašalinti</p>
+            <p className="font-semibold">Kai kurias prekes reikia pašalinti</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
               {issues.map((issue) => (
-                <li key={`${issue.productId}-${issue.message}`}>{issue.message}</li>
+                <li key={`${issue.productId}-${issue.variantId ?? ""}-${issue.message}`}>
+                  {issue.message}
+                </li>
               ))}
             </ul>
             <button
               type="button"
               onClick={() => {
-                const validIds = new Set(lines.map((line) => line.productId));
+                const validKeys = new Set(
+                  lines.map((line) => `${line.productId}:${line.variantId ?? ""}`),
+                );
                 items
-                  .filter((item) => !validIds.has(item.productId))
-                  .forEach((item) => remove(item.productId));
+                  .filter((item) => !validKeys.has(cartLineKey(item)))
+                  .forEach((item) => remove(cartLineKey(item)));
               }}
               className="mt-3 rounded-full bg-amber-900 px-4 py-2 text-xs font-semibold text-amber-50"
             >
@@ -127,9 +132,14 @@ export function CartView() {
 
         <ul className="mt-4 divide-y divide-chocolate-800/10">
           {items.map((item) => {
-            const line = lines.find((entry) => entry.productId === item.productId);
+            const key = cartLineKey(item);
+            const line = lines.find(
+              (entry) =>
+                entry.productId === item.productId &&
+                (entry.variantId ?? null) === (item.variantId ?? null),
+            );
             return (
-              <li key={item.productId} className="flex gap-4 py-5">
+              <li key={key} className="flex gap-4 py-5">
                 <Link
                   href={`/parduotuve/${item.slug}`}
                   className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-cream sm:h-28 sm:w-28"
@@ -152,6 +162,11 @@ export function CartView() {
                       >
                         {item.name}
                       </Link>
+                      {item.variantName ? (
+                        <p className="mt-0.5 text-xs font-medium text-chocolate-700">
+                          {item.variantName}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-xs text-muted">
                         {formatPrice(line?.unitPriceCents ?? item.priceCents)} / vnt.
                         {line?.isPromo ? " · akcija" : ""}
@@ -159,7 +174,7 @@ export function CartView() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => remove(item.productId)}
+                      onClick={() => remove(key)}
                       className="rounded-full p-2 text-muted transition hover:bg-chocolate-800/5 hover:text-chocolate-800"
                       aria-label={`Pašalinti ${item.name}`}
                     >
@@ -170,7 +185,7 @@ export function CartView() {
                     <div className="flex h-9 items-center rounded-full border border-chocolate-800/15">
                       <button
                         type="button"
-                        onClick={() => setQuantity(item.productId, item.quantity - 1)}
+                        onClick={() => setQuantity(key, item.quantity - 1)}
                         className="flex h-9 w-9 items-center justify-center rounded-l-full text-chocolate-800 hover:bg-chocolate-800/5"
                         aria-label="Sumažinti kiekį"
                       >
@@ -181,7 +196,7 @@ export function CartView() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setQuantity(item.productId, item.quantity + 1)}
+                        onClick={() => setQuantity(key, item.quantity + 1)}
                         className="flex h-9 w-9 items-center justify-center rounded-r-full text-chocolate-800 hover:bg-chocolate-800/5"
                         aria-label="Padidinti kiekį"
                       >

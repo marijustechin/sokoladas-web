@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { ProductFilters } from "@/components/admin/ProductFilters";
 import { adminFetchSafe } from "@/lib/admin";
-import { formatDateTime, formatPrice, AVAILABILITY_LABELS } from "@/lib/format";
-import { btnPrimary, btnSecondary, input, select } from "@/lib/ui";
+import { formatDateTime, formatPrice, pluralize } from "@/lib/format";
+import { btnPrimary } from "@/lib/ui";
 
 interface ProductRow {
   id: string;
   name: string;
   slug: string;
   category: { id: string; name: string; slug: string };
-  priceCents: number;
-  effectivePriceCents: number;
+  priceCents: number | null;
+  effectivePriceCents: number | null;
   isPromo: boolean;
-  availability: "ONLINE" | "IN_STORE_ONLY" | "SOLD_OUT";
+  isOnline: boolean;
+  variantsCount: number;
   isPublished: boolean;
   isNew: boolean;
   isFeatured: boolean;
@@ -51,8 +53,8 @@ export default async function AdminProductsPage({
   const current = {
     q: value("q"),
     status: value("status"),
+    online: value("online"),
     category: value("category"),
-    availability: value("availability"),
     page: value("page"),
   };
 
@@ -74,63 +76,20 @@ export default async function AdminProductsPage({
   return (
     <>
       <AdminHeader
-        title="Produktai"
-        description="Katalogas, kainos, akcijos ir prieinamumas. Juodraščiai pirkėjams nerodomi."
+        title="Prekės"
+        description="Vienas katalogas: publikavimas, paskirtis (reprezentacinė arba el. parduotuvė), kainos, akcijos ir variantai."
         action={
           <Link href="/admin/produktai/naujas" className={btnPrimary}>
-            + Naujas gaminys
+            + Nauja prekė
           </Link>
         }
       />
 
-      <form
-        method="get"
-        className="mb-5 grid gap-3 rounded-2xl border border-chocolate-800/10 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
-      >
-        <div className="lg:col-span-2">
-          <label htmlFor="q" className="sr-only">
-            Paieška
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={current.q}
-            placeholder="Pavadinimas, SKU arba adresas"
-            className={input}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="sr-only">
-            Būsena
-          </label>
-          <select id="status" name="status" defaultValue={current.status ?? ""} className={select}>
-            <option value="">Visos būsenos</option>
-            <option value="published">Paskelbti</option>
-            <option value="draft">Juodraščiai</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="category" className="sr-only">
-            Kategorija
-          </label>
-          <select id="category" name="category" defaultValue={current.category ?? ""} className={select}>
-            <option value="">Visos kategorijos</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.slug}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={btnSecondary}>
-          Filtruoti
-        </button>
-      </form>
+      <ProductFilters categories={categories} />
 
       <div className="overflow-hidden rounded-2xl border border-chocolate-800/10 bg-white">
         <div className="hidden grid-cols-[minmax(0,2.2fr)_1fr_1fr_0.8fr_0.9fr] gap-4 border-b border-chocolate-800/10 bg-chocolate-50/50 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted lg:grid">
-          <span>Gaminys</span>
+          <span>Prekė</span>
           <span>Kategorija</span>
           <span>Kaina</span>
           <span>Būsena</span>
@@ -138,7 +97,7 @@ export default async function AdminProductsPage({
         </div>
         {list.items.length === 0 ? (
           <p className="px-5 py-12 text-center text-sm text-muted">
-            Pagal filtrus gaminių nerasta.
+            Pagal filtrus prekių nerasta.
           </p>
         ) : (
           <ul className="divide-y divide-chocolate-800/8">
@@ -171,14 +130,17 @@ export default async function AdminProductsPage({
                         ) : null}
                         {product.isNew ? <span>Naujiena</span> : null}
                         {product.isFeatured ? <span>· Išskirtas</span> : null}
-                        <span>· {AVAILABILITY_LABELS[product.availability]}</span>
+                        {product.isOnline ? <span>· El. parduotuvė</span> : <span>· Reprezentacinė</span>}
+                        {product.variantsCount > 0 ? <span>· {product.variantsCount} var.</span> : null}
                       </p>
                     </div>
                   </div>
                   <span className="text-xs text-chocolate-700">{product.category.name}</span>
                   <span className="text-sm font-medium text-chocolate-800">
-                    {formatPrice(product.effectivePriceCents)}
-                    {product.isPromo ? (
+                    {product.isOnline && product.effectivePriceCents != null
+                      ? formatPrice(product.effectivePriceCents)
+                      : "—"}
+                    {product.isOnline && product.isPromo ? (
                       <span className="ml-1.5 text-[10px] font-semibold text-caramel">AKCIJA</span>
                     ) : null}
                   </span>
@@ -203,7 +165,8 @@ export default async function AdminProductsPage({
 
       <div className="mt-4 flex items-center justify-between text-xs text-muted">
         <span>
-          {list.total} gaminiai · {list.page}/{list.pageCount}
+          {list.total} {pluralize(list.total, ["prekė", "prekės", "prekių"])} ·{" "}
+          {list.page}/{list.pageCount}
         </span>
         <div className="flex gap-2">
           {list.page > 1 ? (

@@ -11,7 +11,7 @@ import { CloseIcon, MenuIcon } from "@/components/icons";
 const LINKS = [
   { href: "/admin", label: "Apžvalga", exact: true },
   { href: "/admin/uzsakymai", label: "Užsakymai" },
-  { href: "/admin/produktai", label: "Produktai" },
+  { href: "/admin/produktai", label: "Prekės" },
   { href: "/admin/kategorijos", label: "Kategorijos" },
   { href: "/admin/uzklausos", label: "Užklausos" },
   { href: "/admin/puslapiai", label: "Puslapiai" },

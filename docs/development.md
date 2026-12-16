@@ -71,8 +71,9 @@ Po `db:reset` paleiskite `pnpm db:seed`, jei norite demo duomenų.
 ### Vienetiniai testai (`Vitest`)
 
 - **API:** kainos ir akcijų laiko langai, pristatymo taisyklės, būsenų
-  perėjimai, slaptažodžių maišymas, Zod sutartys (krepšelis, gaminys,
-  registracija).
+  perėjimai, slaptažodžių maišymas, Zod sutartys (krepšelis su variantais,
+  gaminys, variantai, registracija), kategorijų hierarchijos matomumas,
+  palikuonys ir ciklų aptikimas.
 - **Web:** kainų formatavimas, daugiskaitos formos, `srcset`, lietuviško slug
   generavimas, eurų/centų konvertavimas, datos formatas.
 
@@ -80,11 +81,20 @@ Po `db:reset` paleiskite `pnpm db:seed`, jei norite demo duomenų.
 
 `e2e/tests/` tikrina realią programą naršyklėje:
 
-- `public.spec.ts` — pradžia, katalogas, filtrai, paieška be diakritikų,
-  krepšelis, užsakymas, demo mokėjimas, patvirtinimas;
+- `public.spec.ts` — pradžia, el. parduotuvės katalogas, filtrai, paieška be
+  diakritikų, krepšelis, užsakymas, demo mokėjimas, patvirtinimas;
+  reprezentacinių kategorijų / gaminių atskyrimas, hierarchijos veikimas bei
+  variantinio gaminio pirkimas ir varianto atvaizdavimas užsakyme;
 - `auth.spec.ts` — pirkėjo prisijungimas, lojalumo kortelė, registracija;
 - `admin.spec.ts` — administratoriaus prisijungimas, apžvalga, užsakymai,
-  gaminio su nuotrauka sukūrimas / publikavimas / ištrynimas, užklausos.
+  gaminio su nuotrauka sukūrimas / publikavimas / ištrynimas, kelių nuotraukų
+  įkėlimas, pagrindinės nuotraukos pasirinkimas, pakeitimas ir trynimas,
+  reprezentacinės kortelės 2:1 ir supaprastinimas, formos prisitaikymas prie
+  „Internetinė prekė“ varnelės, 1000 × 500 WebP nuotraukų išsaugojimas naujam
+  ir esamam gaminiui, išsaugojimo užbaigimas (mygtuko aktyvumas, pranešimas
+  „Pakeitimai išsaugoti“, nuoseklūs išsaugojimai be perkrovimo, klaidos
+  pranešimas ir bandymas kartoti), variantų valdymas ir deaktyvuoto varianto
+  atmetimas krepšelyje, kategorijos priskyrimas tėvinei kategorijai, užklausos.
 
 Scenarijai naudoja sisteminį Chromium (`CHROMIUM_PATH`, numatytasis
 `/usr/bin/chromium`). Jei jo nėra:
@@ -116,27 +126,60 @@ Tai normalu DEV aplinkoje; `pnpm db:reset && pnpm db:seed` grąžina švarą.
 
 Seed yra idempotentinis:
 
-- kategorijos, puslapiai, parduotuvės ir nustatymai atnaujinami `upsert`;
-- gaminiai kuriami tik jei jų dar nėra;
-- DEMO užsakymai (`SM-2026-1000xx`) ištrinami ir sukurti iš naujo;
+- kategorijos (su tėvine kategorija) atnaujinamos `upsert`;
+- puslapiai, parduotuvės ir nustatymai atnaujinami `upsert`;
+- gaminiai kuriami, jei jų nėra; esami demo gaminiai pritaikomi naujam
+  `isOnline` / kategorijų / variantų modeliui neištrinant užsakymų;
+- trūkstamos demo nuotraukos ir demo variantai sukuriami tik tada, kai jų nėra
+  (išskyrus specialiai pakeičiamus originalius demo vaizdus);
+- DEMO užsakymai (`SM-2026-1000xx`) ištrinami ir sukurti iš naujo (vienas su
+  variantine eilute ir momento kopija);
 - `SEED_SKIP_IF_INITIALIZED=1` praleidžia seed, jei DB jau turi gaminių.
 
 ### Demo duomenų taisyklė
 
 Visi seed gaminiai turi `isDemo = true`, o jų sudėtis / alergenai pažymėti
-„Demonstracinė sudėtis (nepatvirtinta)“. Nuotraukos yra iliustracinės
-(Pexels), žr. [`apps/api/prisma/seed-assets/CREDITS.md`](../apps/api/prisma/seed-assets/CREDITS.md).
+„Demonstracinė sudėtis (nepatvirtinta)“. Reprezentaciniai gaminiai turi
+`isOnline = false`, internetinės prekės — `isOnline = true`; „Šokoladinė
+figūrėlė“ turi tris demo variantus. Dalis nuotraukų iliustracinės (Pexels),
+dalis — savininkės originalios medžiagos iš `assets/`; žr.
+[`apps/api/prisma/seed-assets/CREDITS.md`](../apps/api/prisma/seed-assets/CREDITS.md).
+Vizualinė paletė ir originalios medžiagos panaudojimas —
+[`docs/design.md`](design.md).
 
 **Niekada nepateikite demo sudėties kaip tikro gaminio informacijos.**
 
 ## 6. Administravimo naudojimas
 
-- Produktas sukuriamas `/admin/produktai/naujas`.
-- Publikavimas: pažymėti „Paskelbtas pirkėjams“.
+- Sistema naudoja terminą „Prekė“ (administravime ir bendroje sąsajoje).
+- Prekė kuriama `/admin/produktai/naujas`.
+- Sąrašų filtrai (`/admin/produktai`, `/admin/uzsakymai`, `/admin/uzklausos`)
+  veikia automatiškai: pasirinkimai taikomi iškart, paieška — po trumpo
+  debounce, be atskiro „Filtruoti“ mygtuko ir be pilno puslapio perkrovimo.
+  Reprezentacinėms prekėms kainos stulpelyje rodomas brūkšnys „—“.
+- Nuotraukos: gaminio formos viršuje matoma „Gaminio nuotraukos“ dalis tiek
+  kuriant, tiek redaguojant. Darbuotojas pasirenka vieną ar kelias nuotraukas,
+  mato miniatiūras ir spaudžia „Išsaugoti pakeitimus“ — sistema išsaugo gaminį
+  ir įkelia nuotraukas (atskiro įkėlimo mygtuko nėra). Esamoms nuotraukoms
+  galima pasirinkti pagrindinę („Padaryti pagrindine“), keisti eiliškumą,
+  pakeisti („Pakeisti“) ir pašalinti. Sistema išsaugo originalą ir paruošia
+  optimizuotas 480/960/1600 px WebP versijas (ne didindama raiškos).
+- Publikavimas: pažymėti „Paskelbtas svetainėje“.
+- Paskirtis: „Internetinė prekė“ pagal nutylėjimą nepažymėta. Jei
+  nepažymėta, gaminys rodomas reprezentacinėje dalyje (`/kategorijos/[slug]`,
+  `/gaminiai/[slug]`), o kainos, akcijos ir variantų laukai nerodomi. Pažymėjus
+  atsiranda kaina, akcija, SKU ir variantai. Išjungus varnelę ar publikavimą,
+  duomenys netrinami.
+- Aprašymas: vienas laukas „Aprašymas“ (be atskiro trumpo aprašymo).
+  Darbuotojo formoje nėra SEO title / meta description laukų.
+- Variantai: įvardyti požymį (pvz., „Šokolado rūšis“), pridėti reikšmių,
+  pažymėti aktyvumą, prireikus priskirti produkto galerijos nuotrauką ir įvesti
+  individualią sudėtį / alergenus / maistinę vertę.
 - Akcija: įvesti akcijos kainą ir laiko langą; kaina perskaičiuojama automatiškai.
-- Nuotraukos: produkto redagavimo dešinėje; įkeliamas originalas, sistema
-  paruošia 480/960/1600 WebP.
-- Užsakymai: `/admin/uzsakymai`, būsena keičiama tik leistinais perėjimais.
+- Kategorijos: `/admin/kategorijos`, galima pasirinkti tėvinę kategoriją;
+  ciklinės priklausomybės ir trynimas su vaikais draudžiami.
+- Užsakymai: `/admin/uzsakymai`, būsena keičiama tik leistinais perėjimais;
+  eilutėse rodomas pasirinkto varianto pavadinimas.
 - Turinys: `/admin/puslapiai` (Markdown), `/admin/parduotuves`,
   `/admin/nustatymai`.
 - Darbuotojai: `/admin/darbuotojai` (tik ADMIN).

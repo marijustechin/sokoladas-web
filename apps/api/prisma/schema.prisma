@@ -17,12 +17,6 @@ enum Role {
   CUSTOMER
 }
 
-enum ProductAvailability {
-  ONLINE
-  IN_STORE_ONLY
-  SOLD_OUT
-}
-
 enum OrderStatus {
   NEW
   PAID
@@ -106,26 +100,29 @@ model PasswordReset {
 }
 
 model Category {
-  id             String    @id @default(cuid())
-  slug           String    @unique
+  id             String     @id @default(cuid())
+  slug           String     @unique
   name           String
-  description    String    @default("")
-  position       Int       @default(0)
-  isActive       Boolean   @default(true)
-  seoTitle       String    @default("")
-  seoDescription String    @default("")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  description    String     @default("")
+  position       Int        @default(0)
+  isActive       Boolean    @default(true)
+  seoTitle       String     @default("")
+  seoDescription String     @default("")
+  parentId       String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  parent         Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children       Category[] @relation("CategoryHierarchy")
   products       Product[]
 
   @@index([position])
+  @@index([parentId])
 }
 
 model Product {
   id              String              @id @default(cuid())
   slug            String              @unique
   name            String
-  shortDescription String
   description     String
   searchText      String              @default("")
   composition     String              @default("")
@@ -133,12 +130,13 @@ model Product {
   weightGrams     Int?
   storage         String              @default("")
   nutrition       String              @default("")
-  priceCents      Int
+  priceCents      Int?
   promoPriceCents Int?
   promoStartsAt   DateTime?
   promoEndsAt     DateTime?
-  availability    ProductAvailability @default(ONLINE)
   isPublished     Boolean             @default(false)
+  isOnline        Boolean             @default(false)
+  variantName     String              @default("")
   isNew           Boolean             @default(false)
   isFeatured      Boolean             @default(false)
   isDemo          Boolean             @default(false)
@@ -150,24 +148,50 @@ model Product {
   updatedAt       DateTime            @updatedAt
   category        Category            @relation(fields: [categoryId], references: [id])
   images          ProductImage[]
+  variants        ProductVariant[]
   orderItems      OrderItem[]
 
   @@index([categoryId])
   @@index([isPublished, isFeatured])
+  @@index([isPublished, isOnline])
   @@index([createdAt])
 }
 
 model ProductImage {
-  id        String   @id @default(cuid())
-  productId String
-  path      String
-  width     Int
-  height    Int
-  alt       String   @default("")
-  position  Int      @default(0)
-  variants  Json
-  createdAt DateTime @default(now())
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id              String   @id @default(cuid())
+  productId       String
+  path            String
+  width           Int
+  height          Int
+  alt             String   @default("")
+  position        Int      @default(0)
+  variants        Json
+  originalPath    String?
+  originalFilename String?
+  originalMime    String?
+  originalSize    Int?
+  createdAt       DateTime @default(now())
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantImages   ProductVariant[]
+
+  @@index([productId, position])
+}
+
+model ProductVariant {
+  id          String        @id @default(cuid())
+  productId   String
+  name        String
+  position    Int           @default(0)
+  isActive    Boolean       @default(true)
+  composition String        @default("")
+  allergens   String        @default("")
+  nutrition   String        @default("")
+  imageId     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  product     Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  image       ProductImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  orderItems  OrderItem[]
 
   @@index([productId, position])
 }
@@ -253,19 +277,24 @@ model Order {
 }
 
 model OrderItem {
-  id             String   @id @default(cuid())
-  orderId        String
-  productId      String?
-  name           String
-  slug           String
-  unitPriceCents Int
-  quantity       Int
-  lineTotalCents Int
-  imagePath      String?
-  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  id              String          @id @default(cuid())
+  orderId         String
+  productId       String?
+  variantId       String?
+  name            String
+  slug            String
+  variantName     String          @default("")
+  variantSnapshot Json?
+  unitPriceCents  Int
+  quantity        Int
+  lineTotalCents  Int
+  imagePath       String?
+  order           Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant         ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+  @@index([variantId])
 }
 
 model Inquiry {

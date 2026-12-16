@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { NAV_LINKS } from "@/lib/constants";
-import type { SessionUser, SiteSettingsData } from "@/lib/types";
+import type { CategorySummary, SessionUser, SiteSettingsData } from "@/lib/types";
 import { useCart } from "./CartProvider";
 import { Logo } from "./Logo";
 import {
@@ -19,15 +18,30 @@ export function SiteHeader({
   user,
   settings,
   demoMode,
+  categories,
 }: {
   user: SessionUser | null;
   settings: SiteSettingsData;
   demoMode: boolean;
+  categories: CategorySummary[];
 }) {
   const pathname = usePathname();
   const { count, hydrated } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const categoryLinks = categories
+    .filter((category) => category.directProductCount > 0)
+    .map((category) => ({
+      href: `/kategorijos/${category.slug}`,
+      label: category.name,
+    }));
+  const primaryLinks = [
+    ...categoryLinks,
+    { href: "/parduotuve", label: "El. parduotuvė" },
+    { href: "/individualus-uzsakymai", label: "Individualūs užsakymai" },
+    { href: "/verslo-dovanos", label: "Verslui" },
+  ];
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -73,18 +87,17 @@ export function SiteHeader({
           </div>
 
           <nav aria-label="Pagrindinė navigacija" className="hidden lg:block">
-            <ul className="flex items-center gap-7">
-              {NAV_LINKS.map((link) => {
+            <ul className="flex items-center gap-4 xl:gap-6">
+              {primaryLinks.map((link) => {
                 const path = link.href.split("?")[0];
                 const active =
-                  !link.href.includes("?") &&
-                  (pathname === path || (path !== "/" && pathname.startsWith(`${path}/`)));
+                  pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
                 return (
                   <li key={link.href}>
                     <Link
                       href={link.href}
                       aria-current={active ? "page" : undefined}
-                      className={`text-[13px] font-medium transition hover:text-chocolate-800 ${
+                      className={`text-[12px] font-medium transition hover:text-chocolate-800 xl:text-[13px] ${
                         active
                           ? "text-chocolate-800 underline decoration-caramel decoration-2 underline-offset-8"
                           : "text-chocolate-700/85"
@@ -103,7 +116,7 @@ export function SiteHeader({
               type="button"
               onClick={() => setSearchOpen((open) => !open)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-chocolate-800 transition hover:bg-chocolate-800/5"
-              aria-label="Ieškoti gaminių"
+              aria-label="Ieškoti prekių"
               aria-expanded={searchOpen}
             >
               <SearchIcon className="h-5 w-5" />
@@ -146,7 +159,7 @@ export function SiteHeader({
               className="container-page flex items-center gap-3 py-4"
             >
               <label htmlFor="header-search" className="sr-only">
-                Gaminio paieška
+                Prekių paieška
               </label>
               <SearchIcon className="h-5 w-5 shrink-0 text-muted" />
               <input
@@ -171,17 +184,21 @@ export function SiteHeader({
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Meniu">
           <button
             type="button"
-            className="absolute inset-0 bg-chocolate-950/45 backdrop-blur-sm"
+            data-testid="mobile-menu-backdrop"
+            className="absolute inset-0 bg-chocolate-950/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
             aria-label="Uždaryti meniu"
           />
-          <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-paper shadow-2xl animate-fade-up">
-            <div className="flex items-center justify-between border-b border-chocolate-800/10 px-5 py-4">
-              <Logo />
+          <div
+            data-testid="mobile-menu"
+            className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-chocolate-900 text-cream shadow-2xl animate-fade-up"
+          >
+            <div className="flex items-center justify-between border-b border-cream/10 px-5 py-4">
+              <Logo tone="cream" onClick={() => setMenuOpen(false)} />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-chocolate-800 transition hover:bg-chocolate-800/5"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-cream transition hover:bg-cream/10"
                 aria-label="Uždaryti meniu"
               >
                 <CloseIcon className="h-5 w-5" />
@@ -189,11 +206,12 @@ export function SiteHeader({
             </div>
             <nav className="flex-1 overflow-y-auto px-5 py-6" aria-label="Mobili navigacija">
               <ul className="space-y-1">
-                {NAV_LINKS.map((link) => (
+                {primaryLinks.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="flex items-center justify-between rounded-xl px-3 py-3.5 text-lg font-medium text-chocolate-800 transition hover:bg-chocolate-800/5"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-3.5 text-lg font-medium text-cream transition hover:bg-cream/10"
                     >
                       {link.label}
                       <span aria-hidden className="text-caramel">
@@ -203,18 +221,21 @@ export function SiteHeader({
                   </li>
                 ))}
               </ul>
-              <div className="my-6 hairline" />
+              <div className="my-6 h-px bg-cream/10" />
               <ul className="space-y-1 text-sm">
                 {[
                   ["/paskyra", user ? "Mano paskyra" : "Prisijungti"],
                   ["/krepselis", "Krepšelis"],
+                  ["/apie-mus", "Apie mus"],
+                  ["/parduotuves", "Parduotuvės"],
                   ["/kontaktai", "Kontaktai"],
                   ["/dazni-klausimai", "Dažni klausimai"],
                 ].map(([href, label]) => (
                   <li key={href}>
                     <Link
                       href={href}
-                      className="block rounded-lg px-3 py-2.5 text-chocolate-700 transition hover:bg-chocolate-800/5"
+                      onClick={() => setMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2.5 text-cream/80 transition hover:bg-cream/10 hover:text-cream"
                     >
                       {label}
                     </Link>
@@ -222,7 +243,7 @@ export function SiteHeader({
                 ))}
               </ul>
             </nav>
-            <div className="border-t border-chocolate-800/10 px-5 py-4 text-xs text-muted">
+            <div className="border-t border-cream/10 px-5 py-4 text-xs text-cream/60">
               {settings.contactEmail}
             </div>
           </div>

@@ -10,6 +10,10 @@ export interface ProductImage {
   width: number;
   height: number;
   variants: ImageVariant[];
+  originalPath?: string | null;
+  originalFilename?: string | null;
+  originalMime?: string | null;
+  originalSize?: number | null;
 }
 
 export interface CategorySummary {
@@ -17,22 +21,36 @@ export interface CategorySummary {
   slug: string;
   name: string;
   description: string;
+  parentId: string | null;
+  depth: number;
   productCount: number;
+  directProductCount: number;
+}
+
+export interface ProductVariantData {
+  id: string;
+  name: string;
+  isActive: boolean;
+  image: ProductImage | null;
+  composition: string;
+  allergens: string;
+  nutrition: string;
 }
 
 export interface ProductCardData {
   id: string;
   slug: string;
   name: string;
-  shortDescription: string;
   category: { slug: string; name: string };
-  priceCents: number;
-  regularPriceCents: number;
+  isOnline: boolean;
+  priceCents: number | null;
+  regularPriceCents: number | null;
   isPromo: boolean;
   discountPercent: number;
-  availability: "ONLINE" | "IN_STORE_ONLY" | "SOLD_OUT";
   isNew: boolean;
   isFeatured: boolean;
+  hasVariants: boolean;
+  variantName: string;
   primaryImage: ProductImage | null;
 }
 
@@ -44,6 +62,7 @@ export interface ProductDetailData extends ProductCardData {
   storage: string;
   nutrition: string;
   images: ProductImage[];
+  variants: ProductVariantData[];
   seoTitle: string;
   seoDescription: string;
   isDemo: boolean;
@@ -107,6 +126,8 @@ export interface SessionUser {
 
 export interface CartLine {
   productId: string;
+  variantId: string | null;
+  variantName: string;
   slug: string;
   name: string;
   quantity: number;
@@ -120,7 +141,7 @@ export interface CartLine {
 
 export interface CartValidation {
   items: CartLine[];
-  issues: Array<{ productId?: string; message: string }>;
+  issues: Array<{ productId?: string; variantId?: string | null; message: string }>;
   subtotalCents: number;
   shippingFeeCents: number;
   freeShippingThresholdCents: number;
@@ -129,6 +150,9 @@ export interface CartValidation {
 }
 
 export interface OrderItemData {
+  productId?: string | null;
+  variantId?: string | null;
+  variantName?: string;
   name: string;
   slug: string;
   unitPriceCents: number;

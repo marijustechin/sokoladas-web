@@ -86,8 +86,7 @@ export const staffUpdateSchema = z.object({
 
 /* ── Katalogas ───────────────────────────────────────────────── */
 
-export const availabilitySchema = z.enum(["ONLINE", "IN_STORE_ONLY", "SOLD_OUT"]);
-export const productFlagSchema = z.enum(["isPublished", "isNew", "isFeatured"]);
+export const productFlagSchema = z.enum(["isPublished", "isNew", "isFeatured", "isOnline"]);
 
 export const productImageInputSchema = z.object({
   id: z.string().min(1),
@@ -95,39 +94,93 @@ export const productImageInputSchema = z.object({
   position: z.number().int().min(0).max(100),
 });
 
+export const productVariantSchema = z.object({
+  id: z.string().min(1).optional(),
+  name: localeText(120),
+  isActive: z.boolean().default(true),
+  imageId: z.string().min(1).nullable().optional(),
+  composition: z.string().trim().max(2000).optional().default(""),
+  allergens: z.string().trim().max(1000).optional().default(""),
+  nutrition: z.string().trim().max(2000).optional().default(""),
+});
+
 export const productSchema = z.object({
   name: localeText(160),
   slug: slugSchema,
   categoryId: z.string().min(1, "Pasirinkite kategoriją"),
-  shortDescription: localeText(300),
   description: localeText(6000),
   composition: z.string().trim().max(2000).optional().default(""),
   allergens: z.string().trim().max(1000).optional().default(""),
   weightGrams: z.number().int().min(1).max(100_000).optional().nullable(),
   storage: z.string().trim().max(1000).optional().default(""),
   nutrition: z.string().trim().max(2000).optional().default(""),
-  priceCents: priceCentsSchema,
+  priceCents: priceCentsSchema.optional().nullable(),
   promoPriceCents: priceCentsSchema.optional().nullable(),
   promoStartsAt: z.string().datetime({ offset: true }).optional().nullable(),
   promoEndsAt: z.string().datetime({ offset: true }).optional().nullable(),
-  availability: availabilitySchema.default("ONLINE"),
   isPublished: z.boolean().default(false),
+  isOnline: z.boolean().default(false),
+  variantName: z.string().trim().max(120).optional().default(""),
+  variants: z.array(productVariantSchema).max(100).optional(),
   isNew: z.boolean().default(false),
   isFeatured: z.boolean().default(false),
   sku: z.string().trim().max(60).optional().default(""),
-  seoTitle: z.string().trim().max(160).optional().default(""),
-  seoDescription: z.string().trim().max(300).optional().default(""),
-}).refine(
-  (value) => value.promoPriceCents == null || value.promoPriceCents < value.priceCents,
-  { message: "Akcijos kaina turi būti mažesnė už įprastą kainą", path: ["promoPriceCents"] },
-).refine(
-  (value) =>
-    value.promoPriceCents == null ||
-    !value.promoStartsAt ||
-    !value.promoEndsAt ||
-    new Date(value.promoStartsAt) < new Date(value.promoEndsAt),
-  { message: "Akcijos pabaiga turi būti vėlesnė už pradžią", path: ["promoEndsAt"] },
-);
+  // SEO laukai nėra kasdienio darbuotojo formos dalis, bet lieka DB ir API
+  // suderinamumui su būsimu išmaniuoju SEO valdymu.
+  seoTitle: z.string().trim().max(160).optional(),
+  seoDescription: z.string().trim().max(300).optional(),
+}).superRefine((value, ctx) => {
+  if (value.isOnline && value.priceCents == null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["priceCents"],
+      message: "Internetinei prekei nurodykite kainą",
+    });
+  }
+  if (
+    value.promoPriceCents != null &&
+    value.priceCents != null &&
+    value.promoPriceCents >= value.priceCents
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["promoPriceCents"],
+      message: "Akcijos kaina turi būti mažesnė už įprastą kainą",
+    });
+  }
+  if (
+    value.promoPriceCents != null &&
+    value.promoStartsAt &&
+    value.promoEndsAt &&
+    new Date(value.promoStartsAt) >= new Date(value.promoEndsAt)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["promoEndsAt"],
+      message: "Akcijos pabaiga turi būti vėlesnė už pradžią",
+    });
+  }
+  const variants = value.variants ?? [];
+  if (variants.length > 0 && !value.variantName?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["variantName"],
+      message: "Įvardykite varianto požymį (pvz., „Šokolado rūšis“)",
+    });
+  }
+  const names = new Set<string>();
+  variants.forEach((variant, index) => {
+    const key = variant.name.toLocaleLowerCase("lt");
+    if (names.has(key)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["variants", index, "name"],
+        message: "Varianto reikšmė turi būti unikali",
+      });
+    }
+    names.add(key);
+  });
+});
 
 export const categorySchema = z.object({
   name: localeText(120),
@@ -135,6 +188,7 @@ export const categorySchema = z.object({
   description: z.string().trim().max(1000).optional().default(""),
   position: z.number().int().min(0).max(1000).default(0),
   isActive: z.boolean().default(true),
+  parentId: z.string().min(1).nullable().optional(),
   seoTitle: z.string().trim().max(160).optional().default(""),
   seoDescription: z.string().trim().max(300).optional().default(""),
 });
@@ -178,6 +232,7 @@ export const settingsSchema = z.object({
 
 export const cartItemSchema = z.object({
   productId: z.string().min(1),
+  variantId: z.string().min(1).nullable().optional(),
   quantity: quantitySchema,
 });
 
@@ -268,4 +323,4 @@ export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type InquiryInput = z.infer<typeof inquirySchema>;
 export type CartItemInput = z.infer<typeof cartItemSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
-export type Availability = z.infer<typeof availabilitySchema>;
+export type ProductVariantInput = z.infer<typeof productVariantSchema>;

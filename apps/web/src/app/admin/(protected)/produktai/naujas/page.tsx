@@ -10,8 +10,8 @@ export default async function NewProductPage() {
   return (
     <>
       <AdminHeader
-        title="Naujas gaminys"
-        description="Sukurkite gaminį. Išsaugoję galėsite įkelti nuotraukas ir paskelbti."
+        title="Nauja prekė"
+        description="Užpildykite prekės informaciją ir pridėkite nuotraukas. Išsaugojus nuotraukos įkeliamos automatiškai."
         action={
           <Link
             href="/admin/produktai"

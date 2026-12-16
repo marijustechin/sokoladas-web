@@ -6,8 +6,10 @@
 - **Šaltinis:** Marijaus parengta „Sokolado meistrų“ produkto specifikacija
   v0.1, 2026-12-13; perkelta vykdant SW-002.
 - **Susiję sprendimai:** dokumento statusas ir kūrimo metodika — D-002, D-009;
-  technologinis pagrindas — D-010
-  ([`docs/decisions.md`](docs/decisions.md)).
+  technologinis pagrindas — D-010; katalogo atskyrimas, hierarchinės
+  kategorijos, variantai ir vizualinės krypties išsaugojimas — D-019
+  ([`docs/decisions.md`](docs/decisions.md)). Faktinė paletė ir dizaino
+  taisyklės — [`docs/design.md`](docs/design.md).
 - **Kaip naudoti:** MVP realizacijos pagrindas. Sąmoningas dokumento
   abstraktumas nėra trūkumas: detalės priimamos kuriant MVP. Nepatvirtintos
   verslo taisyklės gali būti įgyvendintos kaip dokumentuotos, lengvai
@@ -28,11 +30,15 @@ Patvirtinta vizualinė kryptis:
 - Pirmiausia kuriama mobiliesiems telefonams (mobile first), tačiau vienodai
   patogu ir didesniuose ekranuose.
 - Viena šriftų šeima — **Open Sans**.
-- Spalvos:
-  - šokolado — `#522C1B`;
-  - karamelės — `#B07E5B`;
-  - kremo — `#EBDCCD`.
-- Modernus, šiltas, neperkrautas dizainas.
+- Faktinė patvirtinta paletė (D-018, D-019; pilni tokenai —
+  [`docs/design.md`](docs/design.md)):
+  - pagrindinė šokolado — `#522C1B` (skalė nuo `#F8F1E9` iki `#1F110B`);
+  - karamelės akcentas — `#B07E5B`;
+  - kremo — `#EBDCCD`;
+  - popieriaus fonas — `#FBF7F1`;
+  - tekstas — `#241610`, antrinis tekstas — `#6F5849`.
+- Modernus, šiltas, neperkrautas dizainas. Anksčiau diskusijose siūlyta
+  alternatyvi paletė nenaudojama ir negrąžinama.
 - Kokybiškos gaminių nuotraukos yra pagrindinis vizualinis ir pardavimo
   akcentas. Nuotrauka turi pardavinėti gaminį, o UI turi jai netrukdyti.
 - Lietuviška terminija: „pirkėjas“, o ne „klientas“.
@@ -52,37 +58,84 @@ struktūra paliekami Sakro-dev kūrybinei laisvei SW-003 metu.
 
 ### 3. Reprezentacinė svetainės dalis
 
-Svetainėje pristatoma įmonė, jos istorija, gaminiai ir paslaugos. Pagrindinis
-puslapis padeda atrasti aktualų asortimentą, naujienas, sezoninius pasiūlymus ir
-svarbiausias paslaugas.
+Svetainė reprezentuoja visą įmonės veiklą, o elektroninė parduotuvė yra
+savarankiška jos funkcinė dalis. Lankytojui turi būti aišku, kur jis susipažįsta
+su fizinių parduotuvių asortimentu, o kur apsiperka internetu.
 
+- Pagrindinėje navigacijoje pateikiamos tiesioginės nuorodos į aktualių
+  reprezentacinių kategorijų listingus ir „El. parduotuvė“; atskiro bendro
+  puslapio „Mūsų gaminiai“ nereikia.
+- Reprezentacinėse kategorijose ir gaminių puslapiuose rodomi publikuojami
+  neinternetiniai gaminiai, pagrindinis akcentas — nuotrauka ir aktuali
+  informacija; kainos, nuolaidos, krepšelis ir kiekio pasirinkimas nerodomi.
+  Galimas kvietimas „Pirk internetu“, vedantis į el. parduotuvę arba aktualią
+  jos kategoriją. Reprezentacinėse kortelėse paliekama tik nuotrauka ir gaminio
+  pavadinimas, o visa kortelė yra nuoroda. Profesionalių reprezentacinių
+  nuotraukų (orientaciškai 1000 × 500 px, 2:1) kompozicija nerodoma apkarpyta
+  ar deformuota; nuotraukų originalai išsaugomi, o optimizuotos versijos
+  paruošiamos techniškai nekeičiant kompozicijos.
 - Fizinių parduotuvių sąrašas: adresai, kontaktai, darbo laikas ir patogi
   nuoroda į žemėlapį. Informaciją galima atnaujinti administravimo aplinkoje.
 - Aiškiai matomos individualių užsakymų, verslo dovanų ir kontaktų skiltys.
+  Fizinių parduotuvių likučių apskaita nekuriama; individualūs užsakymai lieka
+  atskira paslauga.
 
 ### 4. Produktų katalogas
 
-Bendrame kataloge pristatomi ir internetu parduodami gaminiai, ir tie, kuriuos
-galima įsigyti tik fizinėse parduotuvėse. Pirkėjui aiškiai nurodoma, kaip
-konkretų gaminį galima įsigyti; tik fizinei prekybai skirti gaminiai nededami į
-internetinį krepšelį.
+Vienas bendras gaminių duomenų modelis ir viena administravimo forma. Gaminio
+publikavimą ir paskirtį apibrėžia `isPublished` ir `isOnline` (pagal
+nutylėjimą `false`):
 
-- Patogus naršymas pagal kategorijas, paieška ir asortimentui tinkami filtrai.
+- `isPublished = true, isOnline = false` — reprezentacinė svetainės dalis;
+- `isPublished = true, isOnline = true` — elektroninė parduotuvė;
+- `isPublished = false` — gaminys viešai nerodomas.
+
+Gaminys nedubliuojamas abiejų katalogų listinguose. Elektroninėje parduotuvėje
+visuose viešuose sąrašuose, rekomendacijose, kategorijų skaičiuose, paieškoje ir
+filtruose rodomi tik aktualiai internetu įsigyjami gaminiai.
+
+- **Hierarchinės kategorijos.** Viena bendra kategorijų hierarchija be
+  prekybos kanalų tipų: kategorija gali turėti N vaikinių kategorijų, gylis
+  neribojamas, ciklinės priklausomybės neleidžiamos. Tėvinės kategorijos
+  listingas apima jos ir visų palikuonių gaminius pagal pasirinktą kontekstą.
+  Neaktyvi kategorija ir jos palikuonys viešai nerodomi.
+- **Elektroninė parduotuvė.** Gaminiai su internetine prekyba naršomi pagal
+  kategorijas, ieškoma, filtruojama pagal kainų diapazoną ir rūšiuojama;
+  išsaugomos akcijos, krepšelis ir užsakymo procesas.
+- **Paprasti variantai.** Gaminys gali turėti vieną laisvai įvardijamą
+  varianto požymį (pvz., šokolado rūšis) ir pasirinkimo reikšmes; visiems
+  variantams taikoma viena kaina ir bendra akcija. Variantai gali būti
+  aktyvuojami/deaktyvuojami, turėti savo galerijos nuotrauką, sudėtį,
+  alergenus ir maistinę vertę. Pirkėjas renkasi aktyvų variantą, o pasirinkimas
+  atnaujina informaciją ir nuotrauką. Variklis kuriamas tik šiam modeliui, be
+  atributų matricų ar individualių variantų kainų.
+- **Krepšelis ir užsakymas.** Krepšelio eilutė identifikuoja gaminį ir
+  variantą; skirtingi variantai gali būti atskiros eilutės. Serveris tikrina
+  gaminio ir varianto prieinamumą, o užsakyme išsaugoma pasirinkto varianto
+  momentinė kopija. Vėlesni pakeitimai istorinių užsakymų nekeičia.
 - Produkto puslapyje — kokybiškos nuotraukos, pavadinimas, vienas aiškus
-  aprašymas, aktuali kaina, kai taikoma, bei įsigijimo galimybė.
+  aprašymas, aktuali informacija, o el. parduotuvėje — kaina ir įsigijimo
+  galimybė.
+- Gaminio formoje yra vienas „Aprašymas“ laukas (atskiro trumpo aprašymo
+  nelaikoma). Gaminio formoje darbuotojas neprivalo pildyti SEO title ar meta
+  description — šie techniniai elementai valdomi sistema, o vėliau išmaniuoju
+  SEO. Nuotraukų įkėlimas, pagrindinės nuotraukos pasirinkimas, eiliškumo
+  keitimas, pakeitimas ir šalinimas yra tiesiogiai prieinami gaminio formoje.
 - Maisto produktams taikoma privaloma informacija, įskaitant sudėtį, alergenus,
   svorį, laikymo sąlygas ir maistinę vertę, kai reikalinga.
-- Administravimo sistema turi leisti paslėpti nebeaktualų gaminį, pažymėti
-  laikinai neprieinamą ir valdyti sezoniškumą. Atskiros sandėlio apskaitos
-  neplanuojama, kol nepaaiškės konkretus poreikis.
+- Administravimo sistema leidžia paslėpti nebeaktualų gaminį ir laikinai
+  išjungti internetinę prekybą ar publikavimą neištrinant anksčiau įvestų
+  duomenų. Atskiros sandėlio apskaitos neplanuojama, kol nepaaiškės konkretus
+  poreikis.
 
 ### 5. Kainos, naujienos ir akcijos
 
 Darbuotojas gali nustatyti įprastą ir akcijos kainą, akcijos pradžią bei
 pabaigą. Akcija įsigalioja ir baigiasi automatiškai; nereikia rankiniu būdu
-keisti kainos nustatytu laiku. Pirkėjui aiškiai matomi žymėjimai „Naujiena“ ir
-„Akcija“, aktuali kaina bei taikoma ankstesnė kaina. Įgyvendinant turi būti
-įvertinti galiojantys kainų ir nuolaidų skelbimo reikalavimai.
+keisti kainos nustatytu laiku. Elektroninėje parduotuvėje pirkėjui aiškiai
+matomi žymėjimai „Naujiena“ ir „Akcija“, aktuali kaina bei taikoma ankstesnė
+kaina; reprezentacinėje dalyje kainos ir nuolaidos nerodomos. Įgyvendinant turi
+būti įvertinti galiojantys kainų ir nuolaidų skelbimo reikalavimai.
 
 ### 6. Individualūs užsakymai ir verslo dovanos
 
@@ -170,8 +223,11 @@ Svetainę numatoma administruoti be programuotojo pagalbos. Kasdienius produktų
 ir kainų pakeitimus galės atlikti Aušra; Violeta galės turėti savininkės
 prieigą. Tikslus darbuotojų teisių paskirstymas bus suderintas.
 
-- Produktų, kategorijų, nuotraukų, kainų, akcijų ir svetainės turinio valdymas,
-  taip pat parduotuvių informacijos atnaujinimas.
+- Prekių, kategorijų, nuotraukų, kainų, akcijų ir svetainės turinio valdymas,
+  taip pat parduotuvių informacijos atnaujinimas. Administravimo sąrašuose
+  paieška ir filtrai veikia automatiškai, be atskiro patvirtinimo mygtuko.
+  Sisteminėje sąsajoje vartojamas terminas „prekė“ (apima ir gaminius, ir
+  kavą, arbatą, dovanų aksesuarus).
 - Užsakymų bei individualių užklausų peržiūra ir tvarkymas, patogus darbas
   kompiuteriu ir telefonu.
 - Automatinis nuotraukų apdorojimas: darbuotojas gali įkelti originalią

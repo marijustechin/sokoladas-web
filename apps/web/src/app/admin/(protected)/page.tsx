@@ -41,7 +41,7 @@ export default async function AdminDashboardPage() {
         description="Kasdienė parduotuvės būsena: užsakymai, apyvarta ir darbai, kurių nereikia atidėti."
         action={
           <Link href="/admin/produktai/naujas" className={btnPrimary}>
-            + Naujas gaminys
+            + Nauja prekė
           </Link>
         }
       />
@@ -63,7 +63,7 @@ export default async function AdminDashboardPage() {
           hint="Individualūs užsakymai ir verslo dovanos"
         />
         <StatCard
-          label="Nepaskelbti gaminiai"
+          label="Nepaskelbtos prekės"
           value={String(draftProducts.total)}
           hint="Juodraščiai, kurių pirkėjai nemato"
         />
@@ -109,7 +109,7 @@ export default async function AdminDashboardPage() {
 
         <div className="space-y-5">
           <section className="rounded-2xl border border-chocolate-800/10 bg-white p-5">
-            <h2 className="text-sm font-semibold text-chocolate-900">Populiariausi gaminiai</h2>
+            <h2 className="text-sm font-semibold text-chocolate-900">Populiariausios prekės</h2>
             {stats.topItems.length === 0 ? (
               <p className="mt-4 text-xs text-muted">Duomenų dar nėra.</p>
             ) : (
@@ -141,7 +141,7 @@ export default async function AdminDashboardPage() {
                 </Link>
               </li>
               <li className="flex justify-between gap-3">
-                <span>Užbaigti gaminio juodraščius</span>
+                <span>Užbaigti prekių juodraščius</span>
                 <Link href="/admin/produktai?status=draft" className="font-semibold text-caramel">
                   {draftProducts.total} →
                 </Link>

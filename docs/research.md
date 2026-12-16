@@ -151,13 +151,17 @@ sprendimas yra proporcingas.
 - Prisma dokumentacija: <https://www.prisma.io/docs>.
 - Pexels licencija (demo nuotraukoms):
   <https://www.pexels.com/license/>.
+- Savininkės originali vizualinė medžiaga — projekto katalogas `assets/`
+  (SW-004); panaudojimas ir paletė — [`docs/design.md`](design.md).
 
 ## 8. Tyrimo įtaka sprendimams
 
 1. **Fotografija kaip pagrindinis UI elementas** — didelės nuotraukos, mažai
    dekoratyvinių rėmelių, kremo fonas.
-2. **Aiškus įsigijimo būdas** — `ONLINE`, `IN_STORE_ONLY`, `SOLD_OUT`, matomi
-   kortelėje ir produkto puslapyje.
+2. **Aiškus įsigijimo būdas** — reprezentacinė svetainės dalis ir el. parduotuvė
+   atskirtos (D-019): gaminio paskirtį apibrėžia `isPublished` / `isOnline`,
+   reprezentacinėse kortelėse ir puslapiuose nėra kainų, el. parduotuvėje
+   rodomi tik internetu įsigyjami gaminiai, o variantai pasirenkami atskirai.
 3. **Trumpas užsakymas be registracijos** — kontaktai, pristatymas, demo
    mokėjimas.
 4. **Atskiras administravimas** — be viešo header/footer, su kasdieniam darbui

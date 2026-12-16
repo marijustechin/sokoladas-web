@@ -7,7 +7,7 @@
  * patikrinti prieš publikavimą.
  */
 import "../src/config/load-env";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { hashPassword } from "../src/auth/password";
@@ -89,39 +89,92 @@ async function seedSettings(): Promise<void> {
 }
 
 async function seedCategories(): Promise<Record<string, string>> {
-  const categories = [
+  const categories: Array<{
+    slug: string;
+    name: string;
+    description: string;
+    position: number;
+    parentSlug: string | null;
+  }> = [
+    {
+      slug: "konditerija",
+      name: "Konditerija",
+      description: "Tortai, proginiai tortai ir kepiniai — įsigyjami fizinėse parduotuvėse.",
+      position: 1,
+      parentSlug: null,
+    },
+    {
+      slug: "tortai",
+      name: "Tortai",
+      description: "Kasdieniai tortai ir desertai fizinėse parduotuvėse.",
+      position: 1,
+      parentSlug: "konditerija",
+    },
+    {
+      slug: "proginiai-tortai",
+      name: "Proginiai tortai",
+      description: "Tortai šventėms ir individualiems užsakymams.",
+      position: 1,
+      parentSlug: "tortai",
+    },
+    {
+      slug: "kepiniai",
+      name: "Kepiniai",
+      description: "Brauniai, sausainiai ir kita kasdienė konditerija.",
+      position: 2,
+      parentSlug: "konditerija",
+    },
     {
       slug: "sokolado-plyteles",
       name: "Šokolado plytelės",
       description: "Vieno kilmės šokoladas, kruopščiai atrinkti skoniai ir rankų darbo detalės.",
+      position: 2,
+      parentSlug: null,
+    },
+    {
+      slug: "plyteles-su-priedais",
+      name: "Plytelės su priedais",
+      description: "Šokolado plytelės su riešutais ir kitais priedais.",
       position: 1,
+      parentSlug: "sokolado-plyteles",
     },
     {
       slug: "triufeliai",
       name: "Triufeliai",
       description: "Trapūs lukštai, švelnus įdaras ir maži netikėti akcentai.",
-      position: 2,
+      position: 3,
+      parentSlug: null,
     },
     {
       slug: "dovanu-rinkiniai",
       name: "Dovanų rinkiniai",
       description: "Sukomplektuotos dovanos verslui, šeimai ir sau.",
-      position: 3,
+      position: 4,
+      parentSlug: null,
     },
     {
-      slug: "konditerija",
-      name: "Konditerija",
-      description: "Tortai, sausainiai ir kepiniai — įsigyjami fizinėse parduotuvėse.",
-      position: 4,
+      slug: "figureles",
+      name: "Figūrėlės",
+      description: "Šokoladinės figūrėlės, kurias galima rinktis pagal šokolado rūšį.",
+      position: 5,
+      parentSlug: null,
     },
   ];
 
   const ids: Record<string, string> = {};
   for (const category of categories) {
+    const parentId = category.parentSlug ? (ids[category.parentSlug] ?? null) : null;
+    const data = {
+      name: category.name,
+      description: category.description,
+      position: category.position,
+      isActive: true,
+      parentId,
+    };
     const row = await prisma.category.upsert({
       where: { slug: category.slug },
-      create: category,
-      update: category,
+      create: { slug: category.slug, ...data },
+      update: data,
     });
     ids[category.slug] = row.id;
   }
@@ -298,11 +351,17 @@ async function seedPages(): Promise<void> {
   }
 }
 
+interface SeedVariant {
+  name: string;
+  composition: string;
+  allergens: string;
+  nutrition?: string;
+}
+
 interface SeedProduct {
   slug: string;
   name: string;
   category: string;
-  shortDescription: string;
   description: string;
   composition: string;
   allergens: string;
@@ -312,10 +371,13 @@ interface SeedProduct {
   promoPriceCents?: number;
   promoEndsInDays?: number;
   promoExpired?: boolean;
-  availability?: "ONLINE" | "IN_STORE_ONLY" | "SOLD_OUT";
+  isOnline: boolean;
   isNew?: boolean;
   isFeatured?: boolean;
+  variantName?: string;
+  variants?: SeedVariant[];
   image: string;
+  replaceImage?: boolean;
 }
 
 const PRODUCTS: SeedProduct[] = [
@@ -323,7 +385,6 @@ const PRODUCTS: SeedProduct[] = [
     slug: "tamsaus-sokolado-luzheniai",
     name: "Tamsaus šokolado lūženiai",
     category: "sokolado-plyteles",
-    shortDescription: "Traškūs tamsaus šokolado gabalėliai kasdieniam malonumui.",
     description:
       "Nereguliarios formos lūženiai iš tamsaus šokolado — patogūs valgyti, gražūs ant stalo ir puikiai tinka prie kavos. Maža partija, rankomis laužyta plytelė.",
     composition:
@@ -332,6 +393,7 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 200,
     storage: "Laikyti vėsioje, sausoje vietoje (iki +20 °C).",
     priceCents: 890,
+    isOnline: true,
     isFeatured: true,
     image: "dark-pieces",
   },
@@ -339,7 +401,6 @@ const PRODUCTS: SeedProduct[] = [
     slug: "pienisko-sokolado-plytele",
     name: "Pieniško šokolado plytelė",
     category: "sokolado-plyteles",
-    shortDescription: "Švelni, kreminė plytelė su švelniai skrudinto pieno natomis.",
     description:
       "Klasikinė pieno šokolado plytelė, kuri tirpsta lėtai ir palieka švelnų karamelēs prieskonį. Pati geriausia paprasta dovana — arba paguoda sau.",
     composition:
@@ -348,14 +409,14 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 90,
     storage: "Laikyti vėsioje, sausoje vietoje (iki +20 °C).",
     priceCents: 540,
+    isOnline: true,
     isNew: true,
     image: "milk-pieces",
   },
   {
     slug: "riesutu-ir-tamsaus-sokolado-plytele",
     name: "Riešutų ir tamsaus šokolado plytelė",
-    category: "sokolado-plyteles",
-    shortDescription: "Tamsus šokoladas su skrudintais riešutais ir jūros druska.",
+    category: "plyteles-su-priedais",
     description:
       "Didinga tekstūrų kombinacija: tamsus šokoladas, skrudinti riešutai ir vos juntama jūros druska. Plytelė, kurią norisi laužyti po gabalėlį.",
     composition:
@@ -366,15 +427,16 @@ const PRODUCTS: SeedProduct[] = [
     priceCents: 620,
     promoPriceCents: 490,
     promoEndsInDays: 20,
+    isOnline: true,
     isNew: true,
     isFeatured: true,
-    image: "dark-nuts",
+    image: "nut-chocolate",
+    replaceImage: true,
   },
   {
     slug: "triufeliu-rinkinys-meistro",
     name: "Triufelių rinkinys „Meistro“",
     category: "triufeliai",
-    shortDescription: "Aštuoni triufeliai su tamsaus šokolado lukštu ir šilku įdaru.",
     description:
       "Rinkinyje — aštuoni rankų darbo triufeliai. Kiekvienas aplietas tamsiu šokoladu ir baigtas plonu karamelės brūkšniu. Dovana, kuri atrodo brangiai, bet išlieka nuoširdi.",
     composition:
@@ -385,14 +447,15 @@ const PRODUCTS: SeedProduct[] = [
     priceCents: 1490,
     promoPriceCents: 1190,
     promoEndsInDays: 12,
+    isOnline: true,
     isFeatured: true,
-    image: "truffles-close",
+    image: "truffle",
+    replaceImage: true,
   },
   {
     slug: "dovanu-rinkinys-baltasis",
     name: "Dovanų rinkinys „Baltasis“",
     category: "dovanu-rinkiniai",
-    shortDescription: "Minimali dėžutė su atrinktais šokoladiniais saldumynais.",
     description:
       "Baltos dėžutės estetika ir šokolado turinys: rinkinyje — keturi skirtingi saldumynai, įvynioti į kremą popierių. Tinka verslo dovanai ir šeimos šventei.",
     composition:
@@ -401,6 +464,7 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 280,
     storage: "Laikyti vėsioje, sausoje vietoje.",
     priceCents: 3200,
+    isOnline: true,
     isFeatured: true,
     image: "gift-white",
   },
@@ -408,7 +472,6 @@ const PRODUCTS: SeedProduct[] = [
     slug: "karstos-kakavos-rinkinys",
     name: "Karštos kakavos rinkinys",
     category: "dovanu-rinkiniai",
-    shortDescription: "Tirštas kakavos gėrimas ir cinamono lazdelės šaltam vakarui.",
     description:
       "Rinkinyje — kakavos milteliai tirštam, šiltam gėrimui ir kvapnios cinamono lazdelės. Užtenka keliems vakarams ir vienam geram pokalbiui.",
     composition:
@@ -417,13 +480,13 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 250,
     storage: "Laikyti sausoje vietoje, sandariai uždarytą.",
     priceCents: 1250,
+    isOnline: true,
     image: "hot-cocoa",
   },
   {
     slug: "sokoladiniai-braunis",
     name: "Šokoladiniai braunis",
-    category: "konditerija",
-    shortDescription: "Tirštas, drėgnas braunis su tamsaus šokolado gabalėliais.",
+    category: "kepiniai",
     description:
       "Kepame fizinėse parduotuvėse: tirštas braunis su traškia plutele ir drėgnu vidumi. Geriausias šiltas, su šaukštu grietinėlės.",
     composition:
@@ -432,14 +495,14 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 120,
     storage: "Laikyti kambario temperatūroje, suvartoti per 3 dienas.",
     priceCents: 280,
-    availability: "IN_STORE_ONLY",
+    isOnline: false,
+    isFeatured: true,
     image: "brownies",
   },
   {
     slug: "sviestiniai-sausainiai-su-sokoladu",
     name: "Sviestiniai sausainiai su šokoladu",
-    category: "konditerija",
-    shortDescription: "Trapūs sviestiniai sausainiai su šokolado gabalėliais.",
+    category: "kepiniai",
     description:
       "Paprasti, geri sausainiai: daug sviesto, šokolado gabalėliai ir plona traški plutele. Kepame nedidelėmis partijomis kiekvieną rytą.",
     composition:
@@ -448,14 +511,14 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 180,
     storage: "Laikyti sandarioje dėžutėje, sausoje vietoje.",
     priceCents: 780,
-    availability: "IN_STORE_ONLY",
+    isOnline: false,
+    isNew: true,
     image: "cookies",
   },
   {
     slug: "sokoladinis-tortas-klasika",
     name: "Šokoladinis tortas „Klasika“",
-    category: "konditerija",
-    shortDescription: "Šokoladinis biskvitas, ganache ir plonas karamelės sluoksnis.",
+    category: "proginiai-tortai",
     description:
       "Tortas, kurį kepame fizinėse parduotuvėse. Šokoladinis biskvitas, šilkinis ganache ir plonas sūrios karamelės sluoksnis. Dydį ir užrašą suderinsime individualiai.",
     composition:
@@ -464,14 +527,15 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 1200,
     storage: "Laikyti šaldytuve (+2…+6 °C), suvartoti per 48 val.",
     priceCents: 2800,
-    availability: "IN_STORE_ONLY",
+    isOnline: false,
+    isNew: true,
+    isFeatured: true,
     image: "cake-classic",
   },
   {
     slug: "tortu-asorti",
     name: "Tortų asorti",
-    category: "konditerija",
-    shortDescription: "Kasdienis tortų pasirinkimas fizinėse parduotuvėse.",
+    category: "tortai",
     description:
       "Kiekvieną dieną parduotuvėse sukame skirtingus tortus: nuo klasikinio šokoladinio iki sezoninių vaisių. Užeikite — paragausime ir padėsime išsirinkti.",
     composition:
@@ -480,14 +544,14 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 1000,
     storage: "Laikyti šaldytuve (+2…+6 °C).",
     priceCents: 3200,
-    availability: "IN_STORE_ONLY",
+    isOnline: false,
+    isFeatured: true,
     image: "cake-berries",
   },
   {
     slug: "praline-asorti",
     name: "Pralinė asorti",
     category: "triufeliai",
-    shortDescription: "Rankų darbo pralinė įvairovė, renkama parduotuvėje.",
     description:
       "Parduotuvėje renkate savo dėžutę: tamsaus, pieno ir baltojo šokolado pralinė su riešutais, vaisiais ir karamelė. Kiekvienas gabalėlis — mažas eksperimentas.",
     composition:
@@ -496,19 +560,142 @@ const PRODUCTS: SeedProduct[] = [
     weightGrams: 100,
     storage: "Laikyti vėsioje, sausoje vietoje.",
     priceCents: 1600,
-    availability: "IN_STORE_ONLY",
+    isOnline: false,
     image: "pralines-shop",
+  },
+  {
+    slug: "sokoladine-figura",
+    name: "Šokoladinė figūrėlė",
+    category: "figureles",
+    description:
+      "Rankų darbo šokoladinė figūrėlė iš trijų šokolado rūšių pasirinkimo. Pasirinkite pieninį, juodąjį arba baltąjį šokoladą — kaina ir akcija visiems variantams viena.",
+    composition: "Demonstracinė sudėtis (nepatvirtinta): kakavos masė, cukrus, kakavos sviestas.",
+    allergens: "Demonstraciniai alergenai (nepatvirtinta): gali būti pieno, sojų pėdsakų.",
+    weightGrams: 70,
+    storage: "Laikyti vėsioje, sausoje vietoje (iki +20 °C).",
+    priceCents: 690,
+    isOnline: true,
+    isFeatured: true,
+    variantName: "Šokolado rūšis",
+    variants: [
+      {
+        name: "Pieninis",
+        composition:
+          "Demonstracinė sudėtis (nepatvirtinta): cukrus, kakavos sviestas, pieno milteliai, kakavos masė.",
+        allergens: "Demonstraciniai alergenai (nepatvirtinta): pienas, soja.",
+        nutrition: "Demonstracinė maistinė vertė (nepatvirtinta) 100 g: 540 kcal.",
+      },
+      {
+        name: "Juodasis",
+        composition:
+          "Demonstracinė sudėtis (nepatvirtinta): kakavos masė, cukrus, kakavos sviestas.",
+        allergens: "Demonstraciniai alergenai (nepatvirtinta): gali būti sojų pėdsakų.",
+        nutrition: "Demonstracinė maistinė vertė (nepatvirtinta) 100 g: 510 kcal.",
+      },
+      {
+        name: "Baltasis",
+        composition:
+          "Demonstracinė sudėtis (nepatvirtinta): kakavos sviestas, cukrus, pieno milteliai.",
+        allergens: "Demonstraciniai alergenai (nepatvirtinta): pienas.",
+        nutrition: "Demonstracinė maistinė vertė (nepatvirtinta) 100 g: 560 kcal.",
+      },
+    ],
+    image: "chocolate-heart",
+    replaceImage: true,
   },
 ];
 
+function seedSearchText(product: SeedProduct): string {
+  return normalizeSearch(
+    [
+      product.name,
+      product.description,
+      product.variantName ?? "",
+      ...(product.variants ?? []).map((variant) => variant.name),
+    ].join(" "),
+  );
+}
+
+async function ensureSeedImage(productId: string, product: SeedProduct): Promise<void> {
+  const assetsDir = path.join(process.cwd(), "prisma", "seed-assets");
+  const existingImages = await prisma.productImage.findMany({ where: { productId } });
+  if (existingImages.length > 0 && !product.replaceImage) return;
+
+  if (existingImages.length > 0 && product.replaceImage) {
+    await media.deleteProductFiles(productId);
+    await prisma.productImage.deleteMany({ where: { productId } });
+  }
+
+  try {
+    const files = await readdir(assetsDir);
+    const match = files.find((file) => file.startsWith(`${product.image}.`));
+    if (!match) throw new Error(`nerastas failas ${product.image}.*`);
+    const buffer = await readFile(path.join(assetsDir, match));
+    const processed = await media.processImage(buffer);
+    const largest = processed.variants[processed.variants.length - 1];
+
+    await prisma.productImage.create({
+      data: {
+        productId,
+        path: largest.path,
+        width: processed.width,
+        height: processed.height,
+        alt: product.name,
+        position: 0,
+        variants: processed.variants,
+        originalPath: processed.originalPath,
+        originalFilename: match,
+        originalMime: processed.originalMime,
+        originalSize: processed.originalSize,
+      },
+    });
+  } catch (error) {
+    console.warn(
+      `Įspėjimas: ${product.slug} nuotrauka neįkelta (${(error as Error).message}).`,
+    );
+  }
+}
+
+async function ensureSeedVariants(productId: string, product: SeedProduct): Promise<void> {
+  if (!product.variants || product.variants.length === 0) return;
+  const existing = await prisma.productVariant.count({ where: { productId } });
+  if (existing > 0) return;
+
+  await prisma.productVariant.createMany({
+    data: product.variants.map((variant, index) => ({
+      productId,
+      name: variant.name,
+      position: index,
+      isActive: true,
+      composition: variant.composition,
+      allergens: variant.allergens,
+      nutrition: variant.nutrition ?? "",
+    })),
+  });
+}
+
 async function seedProducts(categoryIds: Record<string, string>): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
-  const assetsDir = path.join(process.cwd(), "prisma", "seed-assets");
 
   for (const product of PRODUCTS) {
     const existing = await prisma.product.findUnique({ where: { slug: product.slug } });
     if (existing) {
       ids[product.slug] = existing.id;
+      if (existing.isDemo) {
+        await prisma.product.update({
+          where: { id: existing.id },
+          data: {
+            categoryId: categoryIds[product.category],
+            isOnline: product.isOnline,
+            variantName: product.variantName ?? "",
+            isNew: product.isNew ?? false,
+            isFeatured: product.isFeatured ?? false,
+            searchText: seedSearchText(product),
+          },
+        });
+      }
+      await ensureSeedImage(existing.id, product);
+      await ensureSeedVariants(existing.id, product);
       continue;
     }
 
@@ -526,11 +713,8 @@ async function seedProducts(categoryIds: Record<string, string>): Promise<Record
         slug: product.slug,
         name: product.name,
         categoryId: categoryIds[product.category],
-        shortDescription: product.shortDescription,
         description: product.description,
-        searchText: normalizeSearch(
-          [product.name, product.shortDescription, product.description].join(" "),
-        ),
+        searchText: seedSearchText(product),
         composition: product.composition,
         allergens: product.allergens,
         weightGrams: product.weightGrams,
@@ -540,42 +724,20 @@ async function seedProducts(categoryIds: Record<string, string>): Promise<Record
         promoPriceCents: product.promoPriceCents ?? null,
         promoStartsAt,
         promoEndsAt,
-        availability: product.availability ?? "ONLINE",
         isPublished: true,
+        isOnline: product.isOnline,
+        variantName: product.variantName ?? "",
         isNew: product.isNew ?? false,
         isFeatured: product.isFeatured ?? false,
         isDemo: true,
         sku: `DEMO-${product.slug.slice(0, 12).toUpperCase()}`,
         seoTitle: `${product.name} | Šokolado meistrai`,
-        seoDescription: product.shortDescription.slice(0, 300),
+        seoDescription: product.description.replace(/\s+/g, " ").slice(0, 300),
       },
     });
     ids[product.slug] = row.id;
-
-    try {
-      const files = await readdir(assetsDir);
-      const match = files.find((file) => file.startsWith(`${product.image}.`));
-      if (!match) throw new Error(`nerastas failas ${product.image}.*`);
-      const buffer = await readFile(path.join(assetsDir, match));
-      const processed = await media.processImage(buffer);
-      const largest = processed.variants[processed.variants.length - 1];
-
-      await prisma.productImage.create({
-        data: {
-          productId: row.id,
-          path: largest.path,
-          width: processed.width,
-          height: processed.height,
-          alt: product.name,
-          position: 0,
-          variants: processed.variants,
-        },
-      });
-    } catch (error) {
-      console.warn(
-        `Įspėjimas: ${product.slug} nuotrauka neįkelta (${(error as Error).message}).`,
-      );
-    }
+    await ensureSeedImage(row.id, product);
+    await ensureSeedVariants(row.id, product);
   }
 
   return ids;
@@ -588,7 +750,16 @@ async function seedOrders(
   await prisma.order.deleteMany({ where: { number: { startsWith: "SM-2026-1000" } } });
 
   const demoBuyer = await prisma.user.findUnique({ where: { email: "pirkejas@example.com" } });
-  const items = [
+  const items: Array<{
+    productId: string;
+    variantId?: string | null;
+    variantName?: string;
+    variantSnapshot?: Prisma.InputJsonValue;
+    name: string;
+    slug: string;
+    unitPriceCents: number;
+    quantity: number;
+  }> = [
     {
       productId: productIds["triufeliu-rinkinys-meistro"],
       name: "Triufelių rinkinys „Meistro“",
@@ -604,6 +775,35 @@ async function seedOrders(
       quantity: 1,
     },
   ];
+
+  const figure = productIds["sokoladine-figura"]
+    ? await prisma.product.findUnique({
+        where: { id: productIds["sokoladine-figura"] },
+        include: {
+          variants: { where: { isActive: true }, orderBy: { position: "asc" }, take: 1 },
+        },
+      })
+    : null;
+  if (figure && figure.variants[0]) {
+    const variant = figure.variants[0];
+    items.push({
+      productId: figure.id,
+      variantId: variant.id,
+      variantName: variant.name,
+      variantSnapshot: {
+        optionName: figure.variantName,
+        name: variant.name,
+        composition: variant.composition || figure.composition,
+        allergens: variant.allergens || figure.allergens,
+        nutrition: variant.nutrition || figure.nutrition,
+        imagePath: null,
+      } satisfies Prisma.InputJsonObject,
+      name: figure.name,
+      slug: figure.slug,
+      unitPriceCents: figure.priceCents ?? 0,
+      quantity: 1,
+    });
+  }
 
   const subtotal = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
   const settings = await prisma.siteSettings.findUnique({ where: { id: "main" } });

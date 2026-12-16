@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AddToCart } from "@/components/AddToCart";
-import { ProductGallery } from "@/components/ProductGallery";
+import { notFound, redirect } from "next/navigation";
+import { ProductExperience } from "@/components/ProductExperience";
 import { ProductCard } from "@/components/ProductCard";
 import { Breadcrumbs } from "@/components/navigation";
-import { CheckIcon, MapPinIcon, SparkIcon } from "@/components/icons";
 import { apiServer, ApiError } from "@/lib/api";
 import { getSettings } from "@/lib/content";
-import { formatPrice, AVAILABILITY_LABELS } from "@/lib/format";
-import type { ProductDetailData } from "@/lib/types";
+import type { ProductCardData, ProductDetailData } from "@/lib/types";
 import { DEMO_MODE } from "@/lib/constants";
 
 async function getProduct(slug: string): Promise<ProductDetailData | null> {
@@ -21,9 +18,9 @@ async function getProduct(slug: string): Promise<ProductDetailData | null> {
   }
 }
 
-async function getRelated(slug: string): Promise<ProductDetailData[]> {
+async function getRelated(slug: string): Promise<ProductCardData[]> {
   try {
-    return await apiServer<ProductDetailData[]>(
+    return await apiServer<ProductCardData[]>(
       `/catalog/products/${encodeURIComponent(slug)}/related`,
     );
   } catch {
@@ -38,16 +35,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product) return { title: "Gaminys nerastas" };
+  if (!product) return { title: "Prekė nerasta" };
+  const metaDescription =
+    product.seoDescription ||
+    product.description.replace(/\s+/g, " ").slice(0, 160) ||
+    `${product.name} — Šokolado meistrai.`;
   return {
     title: product.seoTitle || product.name,
-    description:
-      product.seoDescription ||
-      product.shortDescription ||
-      `${product.name} — Šokolado meistrai.`,
+    description: metaDescription,
     openGraph: {
       title: product.name,
-      description: product.shortDescription,
+      description: metaDescription,
       images: product.primaryImage ? [{ url: product.primaryImage.path }] : undefined,
     },
   };
@@ -61,17 +59,17 @@ export default async function ProductPage({
   const { slug } = await params;
   const [product, settings] = await Promise.all([getProduct(slug), getSettings()]);
   if (!product) notFound();
+  if (!product.isOnline) redirect(`/gaminiai/${product.slug}`);
 
   const related = await getRelated(slug);
   const primary = product.images[0] ?? null;
-  const online = product.availability === "ONLINE";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.shortDescription,
+    description: product.description.replace(/\s+/g, " ").slice(0, 300),
     image: primary ? `${siteUrl}${primary.path}` : undefined,
     brand: { "@type": "Brand", name: "Šokolado meistrai" },
     category: product.category.name,
@@ -81,10 +79,8 @@ export default async function ProductPage({
     offers: {
       "@type": "Offer",
       priceCurrency: "EUR",
-      price: (product.priceCents / 100).toFixed(2),
-      availability: online
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
+      price: ((product.priceCents ?? 0) / 100).toFixed(2),
+      availability: "https://schema.org/InStock",
       url: `${siteUrl}/parduotuve/${product.slug}`,
     },
   };
@@ -97,125 +93,19 @@ export default async function ProductPage({
       />
       <Breadcrumbs
         items={[
-          { href: "/parduotuve", label: "Parduotuvė" },
+          { href: "/parduotuve", label: "El. parduotuvė" },
           { href: `/parduotuve?category=${product.category.slug}`, label: product.category.name },
           { label: product.name },
         ]}
       />
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
-        <ProductGallery images={product.images} name={product.name} />
-
-        <div className="lg:pt-4">
-          <p className="eyebrow text-caramel">{product.category.name}</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-chocolate-900 sm:text-5xl">
-            {product.name}
-          </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">
-            {product.shortDescription}
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-semibold text-chocolate-800">
-              {formatPrice(product.priceCents)}
-            </span>
-            {product.isPromo ? (
-              <>
-                <span className="text-base text-muted line-through">
-                  {formatPrice(product.regularPriceCents)}
-                </span>
-                <span className="rounded-full bg-caramel px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-chocolate-950">
-                  Akcija −{product.discountPercent} %
-                </span>
-              </>
-            ) : null}
-            {product.weightGrams ? (
-              <span className="text-xs text-muted">/ {product.weightGrams} g</span>
-            ) : null}
-          </div>
-
-          <div className="mt-6">
-            <AddToCart
-              product={{
-                id: product.id,
-                slug: product.slug,
-                name: product.name,
-                priceCents: product.priceCents,
-                imagePath: primary?.path ?? null,
-                imageAlt: primary?.alt ?? product.name,
-              }}
-              disabled={!online}
-              disabledReason={
-                product.availability === "IN_STORE_ONLY"
-                  ? "Šį gaminį galite įsigyti fizinėse parduotuvėse. Internetu jo neparduodame."
-                  : "Gaminys laikinai neprieinamas. Užsukite vėliau arba susisiekite."
-              }
-            />
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckIcon className="h-4 w-4 text-caramel" />
-              {AVAILABILITY_LABELS[product.availability]}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPinIcon className="h-4 w-4 text-caramel" />
-              Atsiėmimas Vilniuje ir Kaune
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <SparkIcon className="h-4 w-4 text-caramel" />
-              Rankų darbas
-            </span>
-          </div>
-
-          {product.isDemo && DEMO_MODE ? (
-            <p className="mt-5 rounded-xl border border-caramel/30 bg-cream/50 px-4 py-3 text-[11px] leading-relaxed text-chocolate-700">
-              Demonstracinis gaminys. Nuotrauka, sudėtis, alergenai ir maistinė
-              informacija yra iliustraciniai ir turi būti patvirtinti savininkės
-              prieš realią prekybą.
-            </p>
-          ) : null}
-
-          <div className="mt-8 divide-y divide-chocolate-800/10 border-y border-chocolate-800/10">
-            {[
-              ["Aprašymas", product.description],
-              ["Sudėtis", product.composition || "Sudėtis bus pateikta netrukus."],
-              ["Alergenai", product.allergens || "Alergenų informacija bus pateikta netrukus."],
-              ["Laikymo sąlygos", product.storage || "Laikyti vėsioje, sausoje vietoje."],
-              ...(product.nutrition ? [["Maistinė vertė", product.nutrition]] : []),
-            ].map(([title, body]) => (
-              <details key={title} className="group py-4" open={title === "Aprašymas"}>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-chocolate-900">
-                  {title}
-                  <span
-                    aria-hidden
-                    className="text-caramel transition-transform group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 whitespace-pre-line text-[13px] leading-relaxed text-muted">
-                  {body}
-                </p>
-              </details>
-            ))}
-          </div>
-
-          <div className="mt-6 rounded-2xl bg-cream/45 p-5 text-xs leading-relaxed text-chocolate-700">
-            <p className="font-semibold uppercase tracking-[0.12em] text-chocolate-800">
-              Pristatymas ir atsiėmimas
-            </p>
-            <p className="mt-2">{settings.deliveryNote}</p>
-            <p className="mt-1.5">{settings.pickupNote}</p>
-            <Link
-              href="/pristatymas-ir-atsiemimas"
-              className="mt-3 inline-block font-semibold underline underline-offset-4"
-            >
-              Visos sąlygos
-            </Link>
-          </div>
-        </div>
-      </div>
+      <ProductExperience
+        product={product}
+        mode="shop"
+        deliveryNote={settings.deliveryNote}
+        pickupNote={settings.pickupNote}
+        demoMode={DEMO_MODE}
+      />
 
       {related.length > 0 ? (
         <section className="mt-20">

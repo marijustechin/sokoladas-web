@@ -49,7 +49,7 @@ export default async function CmsPage({
           <div className="rounded-2xl border border-chocolate-800/10 bg-white p-6">
             <h2 className="text-sm font-semibold text-chocolate-900">Reikia pagalbos?</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Mielai atsakysime į klausimus apie gaminius, užsakymus ar dovanas.
+              Mielai atsakysime į klausimus apie prekes, užsakymus ar dovanas.
             </p>
             <div className="mt-4 space-y-2 text-sm text-chocolate-700">
               <a href="mailto:info@sokoladomeistrai.lt" className="flex items-center gap-2">

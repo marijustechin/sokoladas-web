@@ -16,9 +16,13 @@ type PriceSource = Pick<
 /**
  * Aktyvi kaina apskaičiuojama kiekvieno užklausimo metu pagal laiko langą, o ne
  * keičiama rankiniu būdu. Tai atitinka PRODUCT.md 5 skyrių.
+ *
+ * Reprezentaciniai gaminiai gali neturėti kainos (`priceCents = null`).
  */
 export function effectivePrice(product: PriceSource, now: Date = new Date()): EffectivePrice {
+  const regular = product.priceCents ?? 0;
   const hasPromo =
+    product.priceCents != null &&
     product.promoPriceCents != null &&
     product.promoPriceCents < product.priceCents &&
     (!product.promoStartsAt || product.promoStartsAt.getTime() <= now.getTime()) &&
@@ -26,8 +30,8 @@ export function effectivePrice(product: PriceSource, now: Date = new Date()): Ef
 
   if (!hasPromo) {
     return {
-      priceCents: product.priceCents,
-      regularPriceCents: product.priceCents,
+      priceCents: regular,
+      regularPriceCents: regular,
       isPromo: false,
       discountPercent: 0,
       promoEndsAt: null,
@@ -37,15 +41,23 @@ export function effectivePrice(product: PriceSource, now: Date = new Date()): Ef
   const priceCents = product.promoPriceCents!;
   return {
     priceCents,
-    regularPriceCents: product.priceCents,
+    regularPriceCents: regular,
     isPromo: true,
-    discountPercent: Math.round(((product.priceCents - priceCents) / product.priceCents) * 100),
+    discountPercent: Math.round(((regular - priceCents) / regular) * 100),
     promoEndsAt: product.promoEndsAt,
   };
 }
 
-export function isOnlineSellable(
-  product: Pick<Product, "isPublished" | "availability">,
-): boolean {
-  return product.isPublished && product.availability === "ONLINE";
+type SellableSource = Pick<Product, "isPublished" | "isOnline"> & {
+  variants?: Array<Pick<{ isActive: boolean }, "isActive">>;
+};
+
+/**
+ * Internetinė prekė parduodama tik jei publikuota, pažymėta `isOnline` ir
+ * (jei gaminys variantinis) turi bent vieną aktyvų variantą.
+ */
+export function isOnlineSellable(product: SellableSource): boolean {
+  if (!product.isPublished || !product.isOnline) return false;
+  if (!product.variants || product.variants.length === 0) return true;
+  return product.variants.some((variant) => variant.isActive);
 }

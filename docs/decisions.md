@@ -363,6 +363,169 @@ kad vėlesnėse sesijose nebūtų atkuriamos jau atmestos alternatyvos.
   publikavimas lieka atskiras sprendimas (M4, O-005). D-009 metodika
   tęsiama.
 
+### D-019 — Katalogo atskyrimas, hierarchinės kategorijos, variantai ir vizualinės krypties išsaugojimas
+
+- **Data:** 2026-12-16
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner) ir Današas (Product & Solution
+  Architect); suformuluota SW-004; vizualinę kryptį tiesiogiai įvertino ir
+  patvirtino Marijus.
+- **Sprendimas:**
+  - **Vienas gaminių katalogas ir viena administravimo forma.** Gaminio
+    publikavimą ir paskirtį apibrėžia du požymiai: `isPublished`
+    (publikuojamas svetainėje) ir `isOnline` (internetinė prekė, pagal
+    nutylėjimą `false`). `isPublished = true, isOnline = false` — reprezentacinė
+    svetainės dalis; `isPublished = true, isOnline = true` — el. parduotuvė;
+    `isPublished = false` — gaminys viešai nerodomas. Gaminys neturi būti
+    dubliuojamas abiejuose kataloguose.
+  - **Hierarchinės kategorijos.** Viena bendra kategorijų hierarchija be
+    atskirų SHOWCASE / SHOP tipų. Kategorija gali turėti N vaikinių kategorijų,
+    gylis dirbtinai neribojamas; ciklinės priklausomybės draudžiamos. Neaktyvi
+    kategorija ir jos palikuonys viešai nerodomi. Pasirinkus tėvinę kategoriją,
+    listingas apima jos ir visų palikuonių gaminius atitinkamai pagal
+    reprezentacinį arba el. parduotuvės kontekstą.
+  - **Reprezentacinė svetainės dalis.** Pagrindinėje navigacijoje — tiesioginės
+    nuorodos į aktualių kategorijų listingus ir „El. parduotuvė“. Atskiro
+    bendro puslapio „Mūsų gaminiai“ nekuriama. Reprezentacinėse kategorijose ir
+    gaminių puslapiuose rodomi publikuojami neinternetiniai gaminiai, nėra
+    kainų, akcijų, krepšelio ar kiekio; galimas kvietimas „Pirk internetu“ į
+    el. parduotuvę arba atitinkamą jos kategoriją.
+  - **Elektroninė parduotuvė.** Išlaikomas realizuotas dizainas ir
+    funkcionalumas (listingai, kategorijos, paieška, kainų diapazonas,
+    rūšiavimas, kortelės, gaminių puslapiai, akcijos, krepšelis, užsakymas),
+    pritaikytas naujam modeliui. Visuose el. parduotuvės viešuose sąrašuose,
+    rekomendacijose, kategorijų skaičiuose, paieškoje ir filtruose rodomi tik
+    aktualiai internetu įsigyjami gaminiai.
+  - **Supaprastinti gaminių variantai.** Gaminys gali neturėti variantų arba
+    turėti vieną laisvai įvardijamą požymį (`Product.variantName`) ir
+    neribotą pasirinkimo reikšmių skaičių (`ProductVariant`). Visiems
+    variantams taikoma viena gaminio kaina ir bendra akcija. Variantai gali
+    būti aktyvuojami / deaktyvuojami, turėti savo galerijos nuotrauką,
+    sudėtį, alergenus ir maistinę vertę. Neaktyvūs variantai viešai
+    nesiūlomi; variantinis gaminys be aktyvaus varianto nepatenka į el.
+    parduotuvės listingus. Krepšelio eilutė identifikuoja gaminį ir variantą;
+    serveris tikrina jų prieinamumą; užsakyme saugoma varianto momentinė
+    kopija (`variantName`, `variantSnapshot`). Universalaus atributų variklio,
+    kombinacijų matricos, individualių variantų kainų ar atskiros SKU sistemos
+    nekuriama.
+  - **Administravimas.** „Internetinė prekė“ varnelė pagal nutylėjimą
+    nepažymėta. Ją pažymėjus rodomi kainos, akcijos ir variantų laukai;
+    nepažymėjus — nerodomi. Išjungus el. prekybos ar publikavimo požymį,
+    anksčiau įvesti duomenys netrinami. Kategorijų administravime galima
+    pasirinkti tėvinę kategoriją; ciklai tikrinami serverio pusėje.
+  - **Vizualinės krypties išsaugojimas.** Patvirtinta D-018 kryptis ir
+    faktiškai realizuota paletė (šokolado `#522C1B` skalė, karamelė `#B07E5B`,
+    kremas `#EBDCCD`, popierius `#FBF7F1`, raštas `#241610`, slopinantis
+    tekstas `#6F5849`), Open Sans ir mobile-first nekeičiami; ankstesnė
+    alternatyvi paletė negrąžinama. Faktinė paletė ir taisyklės užfiksuotos
+    [`docs/design.md`](design.md).
+  - **Originali vizualinė medžiaga.** Panaudoti tinkami `assets/` failai:
+    abu logotipai, `site-identity` favicon ir demo figūrėlės nuotrauka,
+    `page-not-found` 404 puslapiui, `bg.webp` titulinio puslapio istorijos
+    blokui bei Open Graph, du skaidrūs gaminių kadrai demo gaminiams.
+    Originalūs failai `assets/` kataloge nekeičiami.
+  - **Titulinis puslapis.** SW-004 metu neprojektuojamas iš naujo; išsaugota
+    struktūra, blokai, išdėstymas ir paskirtis, atliktos tik būtinos katalogo,
+    maršrutų, duomenų modelio ir originalios medžiagos adaptacijos.
+- **Kodėl:** verslo savininkės asortimentas apima ir reprezentacinius fizinių
+  parduotuvių gaminius, ir internetinę prekybą. Aiškus atskyrimas viename
+  kataloge pašalina dublių riziką ir supaprastina darbuotojo darbą, o
+  hierarchinės kategorijos bei variantai atitinka realią asortimento
+  struktūrą (pvz., tortai → proginiai tortai; šokoladinė figūrėlė →
+  šokolado rūšis → pieninis/juodasis/baltasis).
+- **Pasekmės:** `Product.availability` pakeistas `isPublished` + `isOnline`
+  modeliu; `Product.priceCents` gali būti tuščias reprezentaciniams gaminiams;
+  įvestas `ProductVariant` ir kategorijos `parentId`; `OrderItem` išsaugo
+  varianto kopiją. Viešieji maršrutai atskirti: reprezentacinė kategorija —
+  `/kategorijos/[slug]`, reprezentacinis gaminys — `/gaminiai/[slug]`;
+  el. parduotuvė — `/parduotuve` ir `/parduotuve/[slug]`. Migracija išsaugo
+  esamus duomenis. MVP-010 prielaida pakeista; O-006 papildyta.
+
+### D-020 — SW-005 praktinės katalogo ir administravimo korekcijos
+
+- **Data:** 2026-12-16
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner), suformuluota SW-005 po SW-004
+  praktinės peržiūros.
+- **Sprendimas:**
+  - **Nuotraukų administravimas gaminio formoje.** Nuotraukų galerija ir
+    pasirinkimas yra tiesiogiai gaminio kūrimo ir redagavimo formoje. Darbuotojas
+    pasirenka vieną ar kelias nuotraukas, mato miniatiūras, užpildo informaciją
+    ir spaudžia „Išsaugoti pakeitimus“ — sistema išsaugo gaminį ir įkelia
+    pasirinktas nuotraukas; atskiro įkėlimo mygtuko nereikia. Galima matyti
+    galeriją, pasirinkti pagrindinę, keisti eiliškumą, pašalinti ir pakeisti
+    nuotrauką. Išsaugomas originalus failas, o optimizuotos WebP versijos
+    generuojamos pagal esamą `sharp` logiką (480/960/1600 px, ne didinant
+    raiškos). Įkeliant nepavykus, rodomas suprantamas klaidos pranešimas.
+  - **Reprezentacinių nuotraukų 2:1 formatas.** Reprezentacinėse gaminių
+    kortelėse ir gaminių puslapiuose naudojamas 2:1 konteineris ir
+    `object-contain`, kad profesionalios 1000 × 500 px nuotraukos nebūtų
+    karpomos ar deformuojamos. El. parduotuvės nuotraukų atvaizdavimas lieka
+    nepakitęs.
+  - **Reprezentacinė kortelė — tik nuotrauka ir pavadinimas.** Pašalinami
+    trumpas aprašymas, „Susipažinti“, rodyklė, kategorijos kartojimas ir
+    papildomos žymos; visa kortelė yra viena nuoroda į gaminio puslapį.
+  - **Vienas gaminio aprašymas.** Atskiras `Product.shortDescription` laukas
+    pašalinamas; lieka vienas laukas „Aprašymas“ (`Product.description`).
+  - **SEO laukai — ne kasdienio darbuotojo forma.** Rankiniai SEO title ir
+    meta description laukai pašalinami iš įprastos gaminio administravimo
+    formos; esami duomenys DB išsaugomi, juos ateityje valdys sistema ir
+    išmanusis SEO (IA-02). URL slug ir sisteminis SEO išlieka.
+  - **AI riba.** AI nuotraukų paruošimas (IA-01) ir AI SEO (IA-02) į šį
+    korekcijų ciklą neįtraukiami; AI bus pasirenkamas pagalbininkas, o ne
+    privalomas etapas.
+- **Kodėl:** darbuotojas turi išmanyti gaminį, o ne SEO ar nuotraukų
+  redagavimą; svarbiausia, kad būtų aišku, kur įkelti nuotraukas, o
+  profesionalios ŠM nuotraukos nebūtų gadinamos. Paprasta kortelė geriau
+  atitinka fotocentrišką patvirtintą kryptį.
+- **Pasekmės:** `ProductImage` papildytas originalo metaduomenimis; naujas
+  nuotraukos pakeitimo endpointas; `Product.shortDescription` pašalintas su
+  migracija; gaminio formos aprašymo laukas pervadintas ir SEO skyrius
+  pašalintas. SW-004 įrašas lieka istoriniu `tasks/superseded/`.
+
+### D-021 — Reaktyvūs administravimo filtrai, „Prekės“ terminija ir mobilusis meniu
+
+- **Data:** 2026-12-16
+- **Statusas:** Patvirtinta
+- **Patvirtino:** Marijus (Product Owner), suformuluota SW-005 praktinio
+  priėmimo korekcijų cikle.
+- **Sprendimas:**
+  - **Reaktyvūs administravimo sąrašai.** Gaminių / prekių, užsakymų ir
+    užklausų administravimo filtruose pasirinkimai (kategorija, būsena,
+    paskirtis, tipas) taikomi automatiškai, tekstinė paieška — su 300 ms
+    debounce. Atskiri „Filtruoti“ / „Ieškoti“ mygtukai pašalinti. Filtrai
+    veikia kartu, rezultatai atnaujinami per `router.replace(..., { scroll: false })`
+    neperkraunant viso puslapio; keičiant filtrą puslapiavimas grąžinamas į
+    pirmą puslapį.
+  - **Vieninga terminija — „Prekė“.** Sisteminėje ir administravimo vartotojo
+    sąsajoje „Produktai“ ir „Gaminiai“ vienodai keičiami į „Prekės“,
+    „Naujas gaminys“ → „Nauja prekė“, „Gaminio nuotraukos“ → „Prekės
+    nuotraukos“, „Sukurti gaminį“ → „Sukurti prekę“, „Ištrinti gaminį“ →
+    „Ištrinti prekę“ ir analogiškai kiti sisteminiai užrašai. Terminas
+    pasirinktas, nes įmonė prekiauja ne tik gaminama produkcija, bet ir kava,
+    arbata, arbatinukais bei dovanų aksesuarais. Rinkodaros ir reprezentaciniuose
+    tekstuose žodis „gaminys“ gali likti, kai kalbama apie ŠM gaminamą
+    produkciją. Techniniai modeliai, API, duomenų laukai ir maršrutai dėl
+    terminijos nekeičiami.
+  - **Reprezentacinių prekių kaina administravimo sąraše.** Prekių sąrašo
+    kainos stulpelyje reprezentacinėms prekėms (`isOnline = false`) rodomas
+    brūkšnys „—“, o serveris joms negrąžina aktyvios kainos; promo žyma taip
+    pat nerodoma.
+  - **Mobilusis meniu.** Meniu fonas — tamsus šokoladinis (`chocolate-900`),
+    punktų tekstai — kreminiai (`cream`), rodyklės — karamelės akcentas,
+    uždarymo ikona ir kiti elementai pritaikyti tamsiam fonui, logotipui
+    naudojamas kreminis variantas. Pasirinkus bet kurią navigacijos nuorodą
+    (įskaitant jau atidarytą puslapį), meniu uždaromas, pašalinamas foninis
+    užtemdymas ir atkuriama įprasta puslapio slinktis.
+- **Kodėl:** filtravimas be papildomo paspaudimo ir be pilno perkrovimo
+  paspartina kasdienį darbą; vieninga „Prekės“ terminija atspindi realų
+  asortimentą; tamsus mobilusis meniu dera prie patvirtintos paletės, o
+  automatinis uždarymas pašalina kliūvantį elgesį telefone.
+- **Pasekmės:** pridėti `ProductFilters`, `OrderFilters`, `InquiryFilters`
+  klientiniai komponentai; atnaujintos administravimo ir viešosios sąsajos
+  tekstų eilutės bei `SiteHeader` mobilusis meniu; paletė, Open Sans ir bendra
+  dizaino kryptis nepakeistos.
+
 ## Atviri sprendimai
 
 Šie klausimai dar nėra priimti. Jie nėra reikalavimai ir negali būti
@@ -442,6 +605,17 @@ patvirtinta kaip tolesnio vystymo pagrindas. Logotipas ir prekės ženklo
 detalės, tikros gaminių nuotraukos bei tekstai lieka tolimesnio šlifavimo ir
 savininkės turinio klausimas.
 
+**Patikslinimas (D-019, 2026-12-16):** panaudota savininkės pateikta originali
+vizualinė medžiaga (logotipai, site identity, 404 iliustracija, istorijos
+nuotrauka, du demo gaminių kadrai). Faktinė patvirtinta paletė ir dizaino
+taisyklės užfiksuotos [`docs/design.md`](design.md); logotipas pakeistas
+originaliu, o ne ankstesniu demonstraciniu sprendimu.
+
+**Papildymas (2026-12-16):** būsimo funkcionalumo idėja „Išmanusis
+administravimas — AI gaminių nuotraukų paruošimas“ užfiksuota
+[`TODO.md`](../TODO.md) backlog skyriuje. Tai nėra patvirtintas reikalavimas ar
+šio klausimo sprendimas.
+
 ## MVP prielaidos
 
 Nepatvirtintos verslo taisyklės, būtinos veikiančiam MVP, fiksuojamos čia kaip
@@ -495,12 +669,17 @@ atskiros, lengvai pakeičiamos prielaidos.
 
 - **Statusas:** MVP prielaida
 - **Prielaida:** visi seed gaminiai yra fiktyvūs, `isDemo = true`; sudėtis ir
-  alergenai pažymėti kaip nepatvirtinti; nuotraukos — iliustracinės Pexels.
+  alergenai pažymėti kaip nepatvirtinti; dalis nuotraukų — iliustracinės
+  Pexels, dalis — savininkės originali medžiaga iš `assets/` (skirta tik
+  demonstravimui).
 - **Kodėl reikia:** reikia reprezentatyvaus katalogo be tariamų maisto saugos
   faktų.
 - **Kur įgyvendinta:** `prisma/seed.ts`, demo banner'as, produkto puslapio
   įspėjimas, `prisma/seed-assets/CREDITS.md`.
 - **Kaip keičiama:** įkeliant tikrus produktus ir nuotraukas per administravimą.
+- **Patikslinimas (D-019, 2026-12-16):** demo gaminiai išskaidyti pagal
+  `isOnline`; dviem demo gaminiams ir figūrėlei panaudoti originalūs
+  `assets/` vaizdai, išsaugant originalus.
 
 ### MVP-005 — Lojalumo kortelė be „Agnum“
 
@@ -554,13 +733,18 @@ atskiros, lengvai pakeičiamos prielaidos.
 
 ### MVP-010 — Prieinamumas valdomas rankiniu būdu
 
-- **Statusas:** MVP prielaida
+- **Statusas:** Pakeista (D-019)
 - **Prielaida:** produkto prieinamumas nustatomas `ONLINE`,
   `IN_STORE_ONLY`, `SOLD_OUT`; sandėlio likučiai neskaičiuojami.
 - **Kodėl reikia:** PRODUCT.md 4 sk. numato laikiną neprieinamumą ir
   sezoniškumą, bet ne sandėlio apskaitą.
-- **Kur įgyvendinta:** `Product.availability`, admin forma, katalogo filtrai.
+- **Kur įgyvendinta (istorinė):** `Product.availability`, admin forma,
+  katalogo filtrai.
 - **Kaip keičiama:** įvedus inventorizacijos modulį.
+- **Pakeitimas (D-019, 2026-12-16):** `Product.availability` panaikintas.
+  Publikavimą ir paskirtį apibrėžia `isPublished` ir `isOnline`; internetinė
+  prekė parduodama, kai ji publikuota, pažymėta `isOnline` ir (jei variantinė)
+  turi bent vieną aktyvų variantą. Sandėlio likučiai vis dar neskaičiuojami.
 
 ### MVP-011 — Užsakymas be registracijos
 

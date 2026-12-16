@@ -21,17 +21,22 @@ export class CatalogController {
   }
 
   @Get("categories")
-  categories() {
-    return this.catalog.categories();
+  categories(@Query("context") context?: string) {
+    return this.catalog.categories(context);
   }
 
   @Get("featured")
-  featured() {
-    return this.catalog.featured();
+  featured(@Query("context") context?: string) {
+    return this.catalog.featured(4, context);
   }
 
   @Get("news")
-  news() {
-    return this.catalog.news();
+  news(@Query("context") context?: string) {
+    return this.catalog.news(3, context);
+  }
+
+  @Get("price-range")
+  priceRange() {
+    return this.catalog.priceRange();
   }
 }

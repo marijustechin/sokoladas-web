@@ -1,4 +1,4 @@
-import type { Product, ProductImage } from "@prisma/client";
+import type { Product, ProductImage, ProductVariant } from "@prisma/client";
 import { effectivePrice } from "./pricing";
 
 export interface ImageVariant {
@@ -15,23 +15,34 @@ export interface ProductImageDto {
   variants: ImageVariant[];
 }
 
+export interface ProductVariantDto {
+  id: string;
+  name: string;
+  isActive: boolean;
+  image: ProductImageDto | null;
+  composition: string;
+  allergens: string;
+  nutrition: string;
+}
+
 export interface ProductCardDto {
   id: string;
   slug: string;
   name: string;
-  shortDescription: string;
   category: { slug: string; name: string };
-  priceCents: number;
-  regularPriceCents: number;
+  isOnline: boolean;
+  priceCents: number | null;
+  regularPriceCents: number | null;
   isPromo: boolean;
   discountPercent: number;
-  availability: Product["availability"];
   isNew: boolean;
   isFeatured: boolean;
+  hasVariants: boolean;
+  variantName: string;
   primaryImage: ProductImageDto | null;
 }
 
-export interface ProductDetailDto extends ProductCardDto {
+export interface ProductDetailDto extends Omit<ProductCardDto, "category"> {
   description: string;
   composition: string;
   allergens: string;
@@ -39,6 +50,7 @@ export interface ProductDetailDto extends ProductCardDto {
   storage: string;
   nutrition: string;
   images: ProductImageDto[];
+  variants: ProductVariantDto[];
   seoTitle: string;
   seoDescription: string;
   isDemo: boolean;
@@ -48,6 +60,13 @@ export interface ProductDetailDto extends ProductCardDto {
 type ProductWithImages = Product & {
   category: { slug: string; name: string };
   images: ProductImage[];
+  variants?: Array<Pick<ProductVariant, "id" | "isActive">>;
+};
+
+type ProductWithVariants = Product & {
+  category: { slug: string; name: string };
+  images: ProductImage[];
+  variants: Array<ProductVariant & { image: ProductImage | null }>;
 };
 
 export function imageDto(image: ProductImage): ProductImageDto {
@@ -67,24 +86,26 @@ export function imageDto(image: ProductImage): ProductImageDto {
 export function toCard(product: ProductWithImages, now = new Date()): ProductCardDto {
   const price = effectivePrice(product, now);
   const [primary] = product.images;
+  const online = product.isOnline;
   return {
     id: product.id,
     slug: product.slug,
     name: product.name,
-    shortDescription: product.shortDescription,
     category: product.category,
-    priceCents: price.priceCents,
-    regularPriceCents: price.regularPriceCents,
-    isPromo: price.isPromo,
-    discountPercent: price.discountPercent,
-    availability: product.availability,
+    isOnline: online,
+    priceCents: online ? price.priceCents : null,
+    regularPriceCents: online ? price.regularPriceCents : null,
+    isPromo: online ? price.isPromo : false,
+    discountPercent: online ? price.discountPercent : 0,
     isNew: product.isNew,
     isFeatured: product.isFeatured,
+    hasVariants: (product.variants?.length ?? 0) > 0,
+    variantName: product.variantName,
     primaryImage: primary ? imageDto(primary) : null,
   };
 }
 
-export function toDetail(product: ProductWithImages, now = new Date()): ProductDetailDto {
+export function toDetail(product: ProductWithVariants, now = new Date()): ProductDetailDto {
   return {
     ...toCard(product, now),
     description: product.description,
@@ -94,8 +115,20 @@ export function toDetail(product: ProductWithImages, now = new Date()): ProductD
     storage: product.storage,
     nutrition: product.nutrition,
     images: product.images.map(imageDto),
+    variants: product.variants
+      .filter((variant) => variant.isActive)
+      .map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        isActive: variant.isActive,
+        image: variant.image ? imageDto(variant.image) : null,
+        composition: variant.composition,
+        allergens: variant.allergens,
+        nutrition: variant.nutrition,
+      })),
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
     isDemo: product.isDemo,
+    category: product.category,
   };
 }

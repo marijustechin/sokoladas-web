@@ -130,7 +130,10 @@ export default async function AdminOrderPage({
             <h2 className="text-sm font-semibold text-chocolate-900">Prekės</h2>
             <ul className="mt-4 divide-y divide-chocolate-800/8">
               {order.items.map((item) => (
-                <li key={`${item.slug}-${item.name}`} className="flex items-center gap-3 py-3">
+                <li
+                  key={`${item.slug}-${item.name}-${item.variantId ?? item.variantName ?? ""}`}
+                  className="flex items-center gap-3 py-3"
+                >
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream">
                     {item.imagePath ? (
                       <img src={item.imagePath} alt="" className="h-full w-full object-cover" />
@@ -138,6 +141,11 @@ export default async function AdminOrderPage({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-chocolate-900">{item.name}</p>
+                    {item.variantName ? (
+                      <p className="text-[11px] font-medium text-chocolate-700">
+                        {item.variantName}
+                      </p>
+                    ) : null}
                     <p className="text-[11px] text-muted">
                       {item.quantity} × {formatPrice(item.unitPriceCents)}
                     </p>

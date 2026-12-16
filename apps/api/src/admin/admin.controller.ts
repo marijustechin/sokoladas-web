@@ -63,12 +63,7 @@ export class AdminController {
     return this.catalog.deleteProduct(id);
   }
 
-  @Post("products/:id/images")
-  async uploadImage(
-    @Param("id") id: string,
-    @Req() request: FastifyRequest,
-    @Query("alt") alt?: string,
-  ) {
+  private async readImageFile(request: FastifyRequest) {
     let file: MultipartFile | undefined;
     try {
       file = await request.file();
@@ -77,18 +72,45 @@ export class AdminController {
     }
     if (!file) throw AppError.validation("Pasirinkite nuotrauką");
 
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/tiff"];
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/tiff",
+      "image/heif",
+    ];
     if (!allowed.includes(file.mimetype)) {
       throw AppError.validation("Leidžiami formatai: JPEG, PNG, WebP, AVIF, TIFF");
     }
 
-    let buffer: Buffer;
     try {
-      buffer = await file.toBuffer();
+      const buffer = await file.toBuffer();
+      return { buffer, filename: file.filename };
     } catch {
       throw AppError.validation("Failas per didelis (iki 15 MB)");
     }
-    return this.media.addProductImage(id, buffer, alt ?? "");
+  }
+
+  @Post("products/:id/images")
+  async uploadImage(
+    @Param("id") id: string,
+    @Req() request: FastifyRequest,
+    @Query("alt") alt?: string,
+  ) {
+    const { buffer, filename } = await this.readImageFile(request);
+    return this.media.addProductImage(id, buffer, alt ?? "", filename);
+  }
+
+  @Post("products/:id/images/:imageId/replace")
+  async replaceImage(
+    @Param("id") id: string,
+    @Param("imageId") imageId: string,
+    @Req() request: FastifyRequest,
+    @Query("alt") alt?: string,
+  ) {
+    const { buffer, filename } = await this.readImageFile(request);
+    return this.media.replaceProductImage(id, imageId, buffer, filename, alt);
   }
 
   @Delete("products/:id/images/:imageId")

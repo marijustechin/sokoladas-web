@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import { ImageManager } from "@/components/admin/ImageManager";
 import { ProductForm } from "@/components/admin/ProductForm";
 import type { AdminCategory, AdminProduct } from "@/components/admin/types";
 import { ApiError } from "@/lib/api";
@@ -9,10 +8,13 @@ import { adminFetch, adminFetchSafe } from "@/lib/admin";
 
 export default async function EditProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { id } = await params;
+  const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
+  const initialSaved = rawQuery.issaugota === "1";
 
   let product: AdminProduct;
   try {
@@ -28,14 +30,20 @@ export default async function EditProductPage({
     <>
       <AdminHeader
         title={product.name}
-        description={`Adresas: /parduotuve/${product.slug} · ${
-          product.isPublished ? "paskelbtas" : "juodraštis"
+        description={`Adresas: ${
+          product.isOnline ? `/parduotuve/${product.slug}` : `/gaminiai/${product.slug}`
+        } · ${product.isPublished ? "paskelbtas" : "juodraštis"} · ${
+          product.isOnline ? "el. parduotuvė" : "reprezentacinė dalis"
         }`}
         action={
           <div className="flex items-center gap-3">
             {product.isPublished ? (
               <Link
-                href={`/parduotuve/${product.slug}`}
+                href={
+                  product.isOnline
+                    ? `/parduotuve/${product.slug}`
+                    : `/gaminiai/${product.slug}`
+                }
                 target="_blank"
                 className="text-xs font-semibold text-chocolate-700 underline underline-offset-4"
               >
@@ -55,16 +63,12 @@ export default async function EditProductPage({
       <ProductForm
         product={product}
         categories={categories}
+        initialSaved={initialSaved}
         aside={
           <div className="space-y-3">
-            <ImageManager
-              productId={product.id}
-              images={product.images}
-              productName={product.name}
-            />
             {product.isDemo ? (
               <p className="rounded-xl bg-caramel/15 px-4 py-3 text-[11px] leading-relaxed text-chocolate-700">
-                Tai demonstracinis gaminys. Pakeiskite nuotrauką, sudėtį ir
+                Tai demonstracinė prekė. Pakeiskite nuotrauką, sudėtį ir
                 alergenus patvirtintais duomenimis prieš realią prekybą.
               </p>
             ) : null}

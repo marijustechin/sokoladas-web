@@ -1,14 +1,5 @@
 export const SITE_NAME = "Šokolado meistrai";
 
-export const NAV_LINKS = [
-  { href: "/parduotuve", label: "Parduotuvė" },
-  { href: "/parduotuve?category=dovanu-rinkiniai", label: "Dovanos" },
-  { href: "/individualus-uzsakymai", label: "Individualūs užsakymai" },
-  { href: "/verslo-dovanos", label: "Verslui" },
-  { href: "/apie-mus", label: "Apie mus" },
-  { href: "/parduotuves", label: "Parduotuvės" },
-];
-
 export const DEMO_MODE =
   process.env.NEXT_PUBLIC_DEMO_MODE === "1" || process.env.DEMO_MODE === "1";
 

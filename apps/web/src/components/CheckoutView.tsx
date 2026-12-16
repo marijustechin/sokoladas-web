@@ -37,6 +37,7 @@ export function CheckoutView() {
                 body: {
                   items: items.map((item) => ({
                     productId: item.productId,
+                    variantId: item.variantId,
                     quantity: item.quantity,
                   })),
                 },
@@ -87,7 +88,7 @@ export function CheckoutView() {
           Krepšelis tuščias
         </h2>
         <p className="mt-3 text-sm text-muted">
-          Pridėkite gaminį, tada galėsite užbaigti užsakymą.
+          Pridėkite prekę, tada galėsite užbaigti užsakymą.
         </p>
         <Link href="/parduotuve" className={`${btnPrimary} mt-6`}>
           Į parduotuvę
@@ -107,6 +108,7 @@ export function CheckoutView() {
     const payload = {
       items: items.map((item) => ({
         productId: item.productId,
+        variantId: item.variantId,
         quantity: item.quantity,
       })),
       customerName: String(form.get("customerName") ?? ""),
@@ -153,10 +155,12 @@ export function CheckoutView() {
         ) : null}
         {issueCount > 0 ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <p className="font-semibold">Krepšelyje yra neprieinamų gaminių</p>
+            <p className="font-semibold">Krepšelyje yra neprieinamų prekių</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
               {validation?.issues.map((issue) => (
-                <li key={`${issue.productId}-${issue.message}`}>{issue.message}</li>
+                <li key={`${issue.productId}-${issue.variantId ?? ""}-${issue.message}`}>
+                  {issue.message}
+                </li>
               ))}
             </ul>
             <Link href="/krepselis" className="mt-2 inline-block text-xs font-semibold underline">
@@ -385,7 +389,7 @@ export function CheckoutView() {
         <h2 className="text-base font-semibold text-chocolate-900">Jūsų užsakymas</h2>
         <ul className="mt-4 space-y-3">
           {summaryLines.map((line) => (
-            <li key={line.productId} className="flex gap-3">
+            <li key={`${line.productId}:${line.variantId ?? ""}`} className="flex gap-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-cream">
                 {line.imagePath ? (
                   <img src={line.imagePath} alt="" className="h-full w-full object-cover" />
@@ -393,6 +397,11 @@ export function CheckoutView() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-chocolate-900">{line.name}</p>
+                {line.variantName ? (
+                  <p className="mt-0.5 text-[11px] font-medium text-chocolate-700">
+                    {line.variantName}
+                  </p>
+                ) : null}
                 <p className="mt-0.5 text-[11px] text-muted">
                   {line.quantity} × {formatPrice(line.unitPriceCents)}
                 </p>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ProductCard } from "@/components/ProductCard";
+import { ShowcaseProductCard } from "@/components/ShowcaseProductCard";
 import { SectionHeading } from "@/components/navigation";
 import { ArrowRightIcon, MapPinIcon } from "@/components/icons";
 import { apiServer } from "@/lib/api";
@@ -19,8 +19,8 @@ async function getHomeProducts(): Promise<{
   news: ProductCardData[];
 }> {
   const [featured, news] = await Promise.allSettled([
-    apiServer<ProductCardData[]>("/catalog/featured"),
-    apiServer<ProductCardData[]>("/catalog/news"),
+    apiServer<ProductCardData[]>("/catalog/featured?context=showcase"),
+    apiServer<ProductCardData[]>("/catalog/news?context=showcase"),
   ]);
   return {
     featured: featured.status === "fulfilled" ? featured.value.slice(0, 4) : [],
@@ -31,13 +31,17 @@ async function getHomeProducts(): Promise<{
 export default async function HomePage() {
   const [settings, categories, stores, products] = await Promise.all([
     getSettings(),
-    getCategories(),
+    getCategories("showcase"),
     getStores(),
     getHomeProducts(),
   ]);
 
   const featured = products.featured;
   const news = products.news;
+  const showcaseCategories = categories.filter((category) => category.directProductCount > 0);
+  const firstCategoryHref = showcaseCategories[0]
+    ? `/kategorijos/${showcaseCategories[0].slug}`
+    : "/parduotuve";
 
   return (
     <>
@@ -55,8 +59,8 @@ export default async function HomePage() {
               {settings.heroSubtitle}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/parduotuve" className={btnPrimary}>
-                Atrasti gaminius
+              <Link href={firstCategoryHref} className={btnPrimary}>
+                Atrasti prekes
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
               <Link href="/individualus-uzsakymai" className={btnSecondary}>
@@ -113,13 +117,14 @@ export default async function HomePage() {
         <section className="container-page py-16 md:py-20">
           <SectionHeading
             eyebrow="Meistro pasirinkimas"
-            title="Gaminiai, kuriems verta skirti laiko"
+            title="Prekės, kurioms verta skirti laiko"
             description="Kiekviena partija — nedidelė. Kiekvienas skonis — sąmoningai parinktas."
-            href="/parduotuve"
+            href={firstCategoryHref}
+            linkLabel="Daugiau"
           />
           <div className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4">
             {featured.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ShowcaseProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
@@ -132,13 +137,13 @@ export default async function HomePage() {
             title="Nuo plytelės iki šventinio torto"
             description="Pasirinkite pagal progą arba tiesiog pagal tai, ko šiandien norisi."
             href="/parduotuve"
-            linkLabel="Visa parduotuvė"
+            linkLabel="El. parduotuvė"
           />
           <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((category, index) => (
+            {showcaseCategories.map((category, index) => (
               <Link
                 key={category.id}
-                href={`/parduotuve?category=${category.slug}`}
+                href={`/kategorijos/${category.slug}`}
                 className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-chocolate-800/10 bg-paper p-6 transition hover:-translate-y-1 hover:border-caramel/40 hover:shadow-lift"
               >
                 <span className="text-[11px] font-semibold tracking-[0.2em] text-caramel">
@@ -152,7 +157,10 @@ export default async function HomePage() {
                     {category.description}
                   </p>
                   <p className="mt-5 flex items-center justify-between text-xs font-semibold text-chocolate-700">
-                    <span>{category.productCount} gaminiai</span>
+                    <span>
+                      {category.productCount}{" "}
+                      {category.productCount === 1 ? "prekė" : "prekės"}
+                    </span>
                     <span
                       aria-hidden
                       className="transition-transform group-hover:translate-x-1"
@@ -171,7 +179,7 @@ export default async function HomePage() {
         <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
           {news[0] ? (
             <Link
-              href={`/parduotuve/${news[0].slug}`}
+              href={`/gaminiai/${news[0].slug}`}
               className="group relative min-h-[420px] overflow-hidden rounded-3xl bg-chocolate-900"
             >
               {news[0].primaryImage ? (
@@ -189,12 +197,6 @@ export default async function HomePage() {
                 <h2 className="mt-4 max-w-md text-3xl font-semibold tracking-tight sm:text-4xl">
                   {news[0].name}
                 </h2>
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-cream/75">
-                  {news[0].shortDescription}
-                </p>
-                <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-cream">
-                  Susipažinti <ArrowRightIcon className="h-4 w-4" />
-                </span>
               </div>
             </Link>
           ) : null}
@@ -241,23 +243,24 @@ export default async function HomePage() {
           <SectionHeading
             eyebrow="Naujienos"
             title="Ką ką tik išėmėme iš temperavimo"
-            href="/parduotuve?sort=newest"
+            href={firstCategoryHref}
+            linkLabel="Daugiau"
           />
           <div className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4">
             {news.slice(1, 4).map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ShowcaseProductCard key={product.id} product={product} />
             ))}
             <Link
-              href="/parduotuve?sort=newest"
+              href={firstCategoryHref}
               className="flex min-h-full flex-col justify-between rounded-2xl border border-dashed border-chocolate-800/20 bg-transparent p-6 transition hover:border-caramel hover:bg-cream/40"
             >
               <p className="eyebrow text-caramel">Visas sąrašas</p>
               <div>
                 <p className="text-xl font-semibold tracking-tight text-chocolate-900">
-                  Daugiau naujienų ir sezoninių gaminių
+                  Daugiau naujienų ir sezoninių prekių
                 </p>
                 <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-chocolate-700">
-                  Į parduotuvę <ArrowRightIcon className="h-4 w-4" />
+                  Daugiau prekių <ArrowRightIcon className="h-4 w-4" />
                 </span>
               </div>
             </Link>
@@ -301,14 +304,14 @@ export default async function HomePage() {
           </div>
           <div className="relative order-1 -mx-5 h-72 sm:h-96 lg:order-2 lg:mx-0 lg:h-[640px]">
             <img
-              src="/images/atelier-1400.webp"
-              srcSet="/images/atelier-700.webp 700w, /images/atelier-1400.webp 1400w"
+              src="/images/story-1600.webp"
+              srcSet="/images/story-800.webp 800w, /images/story-1600.webp 1600w"
               sizes="(max-width: 1024px) 100vw, 50vw"
-              alt="Kakavos pupelės ant tamsaus paviršiaus"
-              width={1400}
-              height={2100}
+              alt="Šokoladinis tortas ir triufeliai ant šokolado fono"
+              width={1600}
+              height={611}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-chocolate-900/40 to-transparent" />
           </div>
